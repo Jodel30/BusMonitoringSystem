@@ -8,5 +8,6 @@
         public List<ActivityLog> ActivityLogs { get; internal set; }
 
         public List<string> LowUsageStudentLRNs { get; set; } = new List<string>();
+        public List<Notification> Notifications { get; set; }
     }
 }

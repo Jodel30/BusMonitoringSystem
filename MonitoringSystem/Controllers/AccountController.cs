@@ -29,21 +29,21 @@ namespace MonitoringSystem.Controllers
             SystemAccount user = null;
             bool usernameFound = false;
 
-            // 1. CHECK HARDCODED ACCOUNTS (For demo convenience)
-            if (username == "LGU" || username == "Driver" || username == "PNHS")
+            // 1. CHECK HARDCODED ACCOUNTS
+            if (username == "Admin" || username == "BusAide" || username == "PNHS")
             {
                 usernameFound = true;
                 if (password == "1234")
                 {
-                    // Note: Hardcoded users use negative IDs so they don't conflict with Database IDs
-                    if (username == "LGU") user = new SystemAccount { UserID = -1, FirstName = "Admin", LastName = "Chief", Role = "lgu", Username = "LGU" };
-                    else if (username == "Driver") user = new SystemAccount { UserID = -2, FirstName = "Ricardo", LastName = "Dalisay", Role = "driver", Username = "Driver" };
-                    else user = new SystemAccount { UserID = -3, FirstName = "Patao High", LastName = "Admin", Role = "school", Username = "PNHS" };
+                    
+                    if (username == "Admin") user = new SystemAccount { UserID = -1, FirstName = "Admin", LastName = "Chief", Role = "lgu", Username = "Admin", isActive = true };
+                    else if (username == "BusAide") user = new SystemAccount { UserID = -2, FirstName = "Ricardo", LastName = "Dalisay", Role = "driver", Username = "BusAide", isActive = true };
+                    else user = new SystemAccount { UserID = -3, FirstName = "Patao High", LastName = "Admin", Role = "school", Username = "PNHS", isActive = true };
                 }
             }
             else
             {
-                // 2. CHECK DYNAMIC ACCOUNTS FROM THE NEW 'Users' TABLE
+                // 2. CHECK DYNAMIC ACCOUNTS FROM THE 'Users' TABLE
                 var dbAccount = _context.Users.FirstOrDefault(u => u.Username == username);
                 if (dbAccount != null)
                 {
@@ -55,17 +55,23 @@ namespace MonitoringSystem.Controllers
                 }
             }
 
-            // 3. IF LOGIN IS SUCCESSFUL
+            // 3. IF LOGIN DATA IS CORRECT, CHECK STATUS
             if (user != null)
             {
+                // --- THE FIX: BLOCK INACTIVE USERS ---
+                if (!user.isActive)
+                {
+                    ViewBag.Error = "Access Denied: Your account has been deactivated. Please contact the administrator.";
+                    return View();
+                }
+
                 CurrentUser = user;
 
-                // SAVE LOGIN LOG TO SQL SERVER MATCHING THE NEW ERD
-                // The ERD requires UserID (int), LogDate (date), and LogTime (time)
+                // SAVE LOGIN LOG
                 _context.ActivityLogs.Add(new ActivityLog
                 {
                     UserID = user.UserID,
-                    User = user.FullName, // Keep for easy display
+                    User = user.FullName,
                     Role = user.Role.ToUpper(),
                     Action = "Login Successful",
                     LogDate = DateTime.Today,
@@ -91,7 +97,6 @@ namespace MonitoringSystem.Controllers
 
             return View();
         }
-
         [HttpGet]
         public IActionResult GetMyProfile()
         {
@@ -103,10 +108,7 @@ namespace MonitoringSystem.Controllers
                 name = CurrentUser.FullName,
                 username = CurrentUser.Username,
                 role = CurrentUser.Role.ToUpper(),
-                // Updated property names to match the new ERD User table
                 contact = CurrentUser.ContactNum ?? "N/A",
-                // Note: If your ERD 'User' table doesn't have Address/Email, 
-                // these will come back as N/A or you can add them to the model.
                 address = "Registered Office",
                 email = "system@stms.gov.ph"
             });

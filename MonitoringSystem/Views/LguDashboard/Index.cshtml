@@ -1,10 +1,9 @@
 ﻿@model MonitoringSystem.Models.LguDashboardViewModel
 @{
-    // Update your counts at the top of the file
-    var lowUsageCount = Model.Students.Count(s => s.IsLowUsage);
-    var absenceAlertCount = Model.Students.Count(s => s.IsLongAbsence);
-    // Add this to your totalAlerts variable for the bell badge
-    var totalAlerts = lowUsageCount + absenceAlertCount;
+   
+    var lowUsageCount = ViewBag.LowUsageCount ?? 0;
+    var absenceAlertCount = ViewBag.AbsenceCount ?? 0;
+    var totalAlerts = ViewBag.TotalAlerts ?? 0;
 }
 
 <!DOCTYPE html>
@@ -39,7 +38,7 @@
             </div>
 
             <div class="stats-grid">
-                <div class="stat-card">
+                <div class="stat-card" onclick="window.location.hash='#students'">
                     <div class="icon-box blue"><i class="fa-solid fa-users"></i></div>
                     <div class="info"><h3>Students</h3><p>@Model.Students.Count</p></div>
                     <img src="~/students-removebg-preview.png" class="bg-icon">
@@ -52,7 +51,7 @@
                     </div>
                     <img src="~/bus-removebg-preview.png" class="bg-icon">
                 </div>
-                <div class="stat-card">
+                <div class="stat-card" onclick="window.location.hash='#user'">
                     <div class="icon-box grey"><i class="fa-solid fa-user-shield"></i></div>
                     <div class="info"><h3>Users</h3><p>@Model.Accounts.Count</p></div>
                     <img src="~/users-removebg-preview.png" class="bg-icon">
@@ -207,14 +206,14 @@
                                 <div class="header-main-info">
                                     <h4><i class="fa-solid fa-clock-rotate-left"></i> Boarding History</h4>
 
-                                    <!-- STEP 1: SELECT MODE -->
+                                    <!-- SELECT MODE -->
                                     <div class="stu-history-filter">
                                         <button class="stu-filter-btn active" onclick="toggleStuInput('all', this)">All</button>
                                         <button class="stu-filter-btn" onclick="toggleStuInput('weekly', this)">Weekly</button>
                                         <button class="stu-filter-btn" onclick="toggleStuInput('monthly', this)">Monthly</button>
                                     </div>
 
-                                    <!-- STEP 2: DYNAMIC INPUTS -->
+                                    <!-- DYNAMIC INPUTS -->
                                     <div class="stu-input-area">
                                         <div id="stu-weekly-box" style="display:none;">
                                             <input type="week" id="stu-date-input" class="stu-modern-input" onchange="applyStuFilter('weekly')">
@@ -336,6 +335,13 @@
                                 <td><strong>@trip.DriverName</strong></td>
                                 <td>@trip.TotalBoarded</td>
                                 <td><span class="status success">Completed</span></td>
+                                    <td>
+                                        <!-- ACTION BUTTON -->
+                                        <button type="button" class="btn-view-info"
+                                                onclick="viewTripDetails('@trip.TripID', '@trip.Date', '@trip.DriverName', '@trip.StartTime', '@trip.EndTime', '@trip.TotalBoarded')">
+                                            <i class="fa-solid fa-circle-info"></i> View Details
+                                        </button>
+                                    </td>
                             </tr>
                         }
                     </tbody>
@@ -537,9 +543,11 @@
                 {
                     @foreach (var acc in Model.Accounts)
                     {
-                        <div class="user-account-item" style="display:flex; justify-content:space-between; align-items:center;">
-                            <!-- LEFT SIDE: User Info -->
-                            <div style="display:flex; align-items:center; gap:15px;">
+                        <!-- ADDED: Conditional class 'inactive-user-row' -->
+                        <div class="user-account-item @(acc.isActive ? "" : "inactive-user-row")" style="display:flex; justify-content:space-between; align-items:center; position:relative;">
+
+                            <!-- LEFT SIDE: Wrap this in a div to apply the blur effect -->
+                            <div class="user-identity-box" style="display:flex; align-items:center; gap:15px;">
                                 <div class="u-avatar">
                                     <img class="profile-btn" src="~/logout-removebg-preview.png">
                                 </div>
@@ -549,9 +557,8 @@
                                 </div>
                             </div>
 
-                            <!-- RIGHT SIDE: Tags & Actions -->
-                            <div style="display:flex; align-items:center; gap:12px;">
-                                <!-- DYNAMIC ROLE TAGS -->
+                            <!-- RIGHT SIDE: Actions (NOT blurred) -->
+                            <div class="user-actions-group" style="display:flex; align-items:center; gap:12px; z-index: 10;">
                                 @if (acc.Role == "lgu")
                                 {
                                     <span class="role-tag lgu">LGU Admin</span>
@@ -567,15 +574,14 @@
                                     <span class="role-tag driver">Bus Aide</span>
                                 }
 
-                                <!-- VIEW DETAILS BUTTON -->
                                 <button type="button" class="btn-view-info"
                                         onclick="viewAccountDetails('@Html.Raw(acc.FirstName) @Html.Raw(acc.LastName)', '@acc.Username', '@acc.Role', '@Html.Raw(acc.Address)', '@acc.SchoolId', '@acc.ContactNum', '@acc.Email', '@acc.Password')">
                                     <i class="fa-solid fa-circle-info"></i> Info
                                 </button>
 
-                                <!-- UPDATE CREDENTIALS BUTTON -->
+                                <!-- UPDATED: Pass acc.isActive to the function -->
                                 <button type="button" class="btn-view-info" style="background:#1e293b;"
-                                        onclick="openAccountUpdateModal('@acc.Username', '@acc.Password')">
+                                        onclick="openAccountUpdateModal('@acc.Username', '@acc.Password', '@acc.isActive.ToString().ToLower()')">
                                     <i class="fa-solid fa-key"></i> Update
                                 </button>
                             </div>
@@ -606,10 +612,16 @@
                             <label>New Username</label>
                             <input type="text" name="NewUsername" id="upd-new-username" required>
                         </div>
-
+                        <div class="form-group" style="margin-bottom:15px;">
+                            <label>Account Status</label>
+                            <select name="isActive" id="upd-is-active" style="border: 2px solid #0077b6; font-weight: bold;">
+                                <option value="true">Active</option>
+                                <option value="false">Inactive</option>
+                            </select>
+                        </div>  
                         <div class="form-group" style="margin-bottom:20px;">
                             <label>New Password</label>
-                            <input type="password" name="NewPassword" placeholder="Enter new password" required>
+                            <input type="password" name="NewPassword" placeholder="Leave blank to keep current password">
                         </div>
 
                         <button type="submit" class="btn-primary-form" style="background:#1e293b; width:100%;">Save Changes</button>
@@ -730,47 +742,50 @@
                 <h3>Notifications</h3>
                 <span class="close-notif" onclick="toggleNotifModal()">&times;</span>
             </div>
+
             <div class="notif-body">
-                <!-- Notif 1: System Usage -->
-                @if (lowUsageCount > 0)
+                @if (totalAlerts > 0)
                 {
-                    <div class="notif-item warning" onclick="openLowUsageModal(); toggleNotifModal();" style="border-left: 4px solid #0891b2;">
-                        <div class="notif-icon" style="background:#ecfeff; color:#0891b2;"><i class="fa-solid fa-chart-line"></i></div>
-                        <div class="notif-text">
-                            <strong>Low Transport Usage</strong>
-                            <p>@lowUsageCount students have 3 or fewer trips this week.</p>
-                            <small>Efficiency Alert</small>
+                    <!-- NOTIF BOX 1: LOW USAGE -->
+                    @if (lowUsageCount > 0)
+                    {
+                        <div class="notif-item warning" onclick="openLowUsageModal(); toggleNotifModal();" style="border-left: 4px solid #0891b2;">
+                            <div class="notif-icon" style="background:#ecfeff; color:#0891b2;"><i class="fa-solid fa-chart-line"></i></div>
+                            <div class="notif-text">
+                                <strong>Low Transport Usage</strong>
+                                <p>@lowUsageCount students detected with low usage.</p>
+                                <small>Category Alert</small>
+                            </div>
                         </div>
-                    </div>
+                    }
+
+                    <!-- NOTIF BOX 2: ABSENCE -->
+                    @if (absenceAlertCount > 0)
+                    {
+                        <div class="notif-item info" onclick="window.location.hash='#students'; toggleNotifModal();" style="border-top: 1px solid #f1f5f9;">
+                            <div class="notif-icon" style="background:#f1f5f9; color:#64748b;"><i class="fa-solid fa-user-clock"></i></div>
+                            <div class="notif-text">
+                                <strong>Absence Review Required</strong>
+                                <p>@absenceAlertCount students are currently inactive.</p>
+                                <small style="color:#64748b; font-weight:700;">Operational Review</small>
+                            </div>
+                        </div>
+                    }
                 }
-                @if (absenceAlertCount > 0)
-                {
-                    <div class="notif-item info" onclick=" window.location.hash='#students' ; toggleNotifModal();" style="border-top: 1px solid #f1f5f9;">
-                        <div class="notif-icon" style="background:#f1f5f9; color:#64748b;">
-                            <i class="fa-solid fa-user-clock"></i>
-                        </div>
-                        <div class="notif-text">
-                            <strong>Absence Review Required</strong>
-                            <p>@absenceAlertCount students have not boarded in over 30 days.</p>
-                            <small style="color:#64748b; font-weight:700;">Operational Review</small>
-                        </div>
-                    </div>
-                }
-                
                 else
                 {
-                <!-- EMPTY STATE -->
-                <div style="padding: 50px 20px; text-align: center; color: #94a3b8;">
-                    <i class="fa-solid fa-circle-check" style="font-size: 40px; color: #2ecc71; margin-bottom: 15px; display: block;"></i>
-                    <p>Everything is running smoothly. No alerts at this time.</p>
-                </div>
+                    <!-- EMPTY STATE: Only shows if totalAlerts (Category Count) is 0 -->
+                    <div style="padding: 50px 20px; text-align: center; color: #94a3b8;">
+                        <i class="fa-solid fa-circle-check" style="font-size: 40px; color: #2ecc71; margin-bottom: 15px; display: block;"></i>
+                        <p>Everything is running smoothly. No alerts at this time.</p>
+                    </div>
                 }
             </div>
 
             @if (totalAlerts > 0)
             {
                 <div class="notif-footer">
-                    <button class="btn-dismiss-all" onclick="toggleNotifModal()">Dismiss All</button>
+                    <button class="btn-dismiss-all" onclick="dismissAllNotifications()">Dismiss All</button>
                 </div>
             }
         </div>
@@ -800,7 +815,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach (var student in Model.Students.Where(s => s.IsLowUsage))
+                            @foreach (var student in Model.Students.Where(s => s.IsLowUsage && !s.LowUsageAlertResolved))
                             {
                                 <tr>
                                     <td><strong>@student.FirstName @student.LastName</strong></td>

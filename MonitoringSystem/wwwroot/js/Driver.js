@@ -75,6 +75,7 @@ async function handleStart() {
         .then(res => res.json())
         .then(result => {
             if (result.success) {
+                updateOfflineDatabase(); 
                 // --- THE MASTER FIX ---
                 dbTripId = result.dbTripID; // We now have the REAL numeric ID (e.g. 5)
                 currentTripId = "TRP-" + String(dbTripId).padStart(3, '0');
@@ -126,53 +127,117 @@ async function startScanner() {
     }
 }
 
+// --- OFFLINE STORAGE KEYS ---
+const OFFLINE_DB_KEY = "stms_student_cache";
+const OFFLINE_SCANS_KEY = "stms_pending_scans";
+
+// 1. RUN THIS WHEN THE DRIVER LOGS IN (While they have Wi-Fi at the station)
+// 1. Download the student list to the phone's memory
+function updateOfflineDatabase() {
+    fetch('/DriverDashboard/GetOfflineDatabase')
+        .then(res => res.json())
+        .then(data => {
+            localStorage.setItem('stms_student_cache', JSON.stringify(data));
+            console.log("Offline Database Updated: " + data.length + " students ready.");
+        });
+}
+
+// 2. The Auto-Sync Logic
+window.addEventListener('online', () => {
+    const pendingScans = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
+
+    if (pendingScans.length > 0) {
+        console.log("Internet detected! Syncing " + pendingScans.length + " records...");
+
+        fetch('/DriverDashboard/SyncOfflineScans', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(pendingScans)
+        })
+            .then(res => res.json())
+            .then(result => {
+                if (result.success) {
+                    localStorage.setItem('stms_pending_scans', "[]"); // Clear the queue
+                    showSystemAlert('success', 'Sync Complete', result.message);
+                }
+            });
+    }
+});
 function onScanSuccess(decodedText) {
     if (html5QrCode) {
         stopScanner();
     }
 
+    // --- 1. EXTRACT LRN ---
     let lrn = decodedText.includes('LRN:') ? decodedText.split('LRN:')[1].split('|')[0] : decodedText;
-    lrn = lrn.trim(); // Ensure no spaces
+    lrn = lrn.trim();
 
-    fetch(`/SchoolDashboard/GetStudentData?lrn=${encodeURIComponent(decodedText.trim())}`)
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                // --- NEW: HIDE FROM MANUAL LIST ---
-                // We find the box in the 'Manual Check-in' tab that matches this LRN
-                const manualItem = document.querySelector(`.student-item[data-lrn="${lrn}"]`);
-                if (manualItem) {
-                    manualItem.style.display = 'none'; // Remove it from the list
+    // --- 2. CHECK CONNECTION ---
+    if (navigator.onLine) {
+        // ONLINE: Perform the standard fetch
+        fetch(`/SchoolDashboard/GetStudentData?lrn=${encodeURIComponent(decodedText.trim())}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    processBoarding(lrn, data); // Call common UI updater
+                    recordScanToBackend(lrn, currentTripId); // Standard save to SQL
+                } else {
+                    showSystemAlert('error', 'Boarding Denied', data.message);
+                    resetScanner();
                 }
-                // -----------------------------------
+            }).catch(err => {
+                showSystemAlert('error', 'Connection Error', 'Please check server connection.');
+            });
+    } else {
+        // OFFLINE: Look in Local Storage (The "Phone Memory")
+        const localDb = JSON.parse(localStorage.getItem('stms_student_cache') || "[]");
+        const student = localDb.find(s => s.lrn === lrn);
 
-                // 1. ADD TO ON-BOARD LIST
-                addToOnBoardList(data);
+        if (student) {
+            // Student found in memory! 
+            processBoarding(lrn, student);
+            saveScanForLaterSync(lrn); // Save boarding event to sync later
+            showSystemAlert('success', 'Offline Boarding', 'Saved to device. Will sync when signal returns.');
+        } else {
+            showSystemAlert('error', 'Offline Error', 'Student not found in offline database.');
+            resetScanner();
+        }
+    }
+}
 
-                // 2. RECORD TO BACKEND
-                recordScanToBackend(lrn, currentTripId);
+// --- HELPER: COMMON UI UPDATES (Works for both Online/Offline) ---
+function processBoarding(lrn, data) {
+    // 1. HIDE FROM MANUAL LIST
+    const manualItem = document.querySelector(`.student-item[data-lrn="${lrn}"]`);
+    if (manualItem) manualItem.style.display = 'none';
 
-                // 3. UPDATE UI INFO
-                document.getElementById('scanned-name').innerText = data.name;
-                document.getElementById('scanned-photo').src = data.photo || '/lib/default-avatar.png';
-                document.getElementById('scanned-level').innerText = data.level;
-                document.getElementById('scanned-id').innerText = "ID: " + (data.id || "N/A");
-                document.getElementById('scanned-address').innerText = data.address || "No Address Provided";
+    // 2. ADD TO ON-BOARD LIST
+    addToOnBoardList(data);
 
-                // 4. SWITCH UI
-                document.getElementById('active-scanner-ui').style.display = 'none';
-                document.getElementById('scan-success').style.display = 'block';
+    // 3. UPDATE UI INFO
+    document.getElementById('scanned-name').innerText = data.name;
+    document.getElementById('scanned-photo').src = data.photo || '/lib/default-avatar.png';
+    document.getElementById('scanned-level').innerText = data.level;
+    document.getElementById('scanned-id').innerText = "ID: " + (data.id || "N/A");
+    document.getElementById('scanned-address').innerText = data.address || "No Address Provided";
 
-                // 5. SYNC COUNTER
-                updateCounterUI();
-            }
-            else {
-                showSystemAlert('error', 'Boarding Denied', data.message);
-                resetScanner();
-            }
-        }).catch(err => {
-            showSystemAlert('error', 'Connection Error', 'Please check server connection.');
-        });
+    // 4. SWITCH UI
+    document.getElementById('active-scanner-ui').style.display = 'none';
+    document.getElementById('scan-success').style.display = 'block';
+
+    // 5. SYNC COUNTER
+    updateCounterUI();
+}
+
+// --- HELPER: QUEUE SCANS WHEN OFFLINE ---
+function saveScanForLaterSync(lrn) {
+    let pending = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
+    pending.push({
+        lrn: lrn,
+        tripId: dbTripId,
+        time: new Date().toISOString() // Save actual boarding time
+    });
+    localStorage.setItem('stms_pending_scans', JSON.stringify(pending));
 }
 
 function updateCounterUI() {

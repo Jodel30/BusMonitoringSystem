@@ -1,5 +1,5 @@
-﻿@{
-    Layout = null;
+﻿﻿@{
+Layout = null;
 }
 @model MonitoringSystem.Models.DriverDashboardViewModel
 <!DOCTYPE html>
@@ -25,7 +25,8 @@
                 <li style="color: #ff4d4d; margin-top: 50px;">
                     <a href="/Account/Login" title="Logout" style="color: #ff4d4d; margin-top: 50px; text-decoration: none;">
                         <i class="fas fa-sign-out-alt"></i> Logout
-                  </a></li>
+                    </a>
+                </li>
             </ul>
         </div>
         <div class="overlay-bg" id="overlay" onclick="toggleMenu()"></div>
@@ -74,7 +75,7 @@
                 </div>
             </div>
         </div>
-        
+
         <!-- SECTION 1: SCAN -->
         <div id="scan" class="content-section active">
             <div class="scan-container">
@@ -89,7 +90,7 @@
                     </div>
                 </div>
 
-                
+
                 <!-- STATE 1: TRIP SELECTION -->
                 <div id="trip-idle-state" class="trip-action-container">
                     <button id="btn-start" class="btn-trip start" onclick="openStartTripModal()">
@@ -205,7 +206,7 @@
         </div>
 
         <!-- SECTION: Active trip -->
-       
+
 
         <div id="active-trip" class="content-section">
             <div class="glass-card" style="padding: 20px; background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05);">
@@ -290,7 +291,7 @@
             </div>
         </div>
     </div>
-    
+
 
     <script src="~/js/Driver.js" asp-append-version="true"></script>
 </body>

@@ -26,11 +26,11 @@ function closeAccountModalOutside(e) {
     if (e.target.id === "accountModalOverlay") closeAccountModal();
 }
 /* --- FIX: Matches the name called by the button --- */
-function openAccountUpdateModal(username, password) {
+function openAccountUpdateModal(username, password , isActive) {
     // 1. Fill the hidden field and the visible input
     document.getElementById('upd-original-username').value = username;
     document.getElementById('upd-new-username').value = username;
-
+    document.getElementById('upd-is-active').value = isActive;
     // 2. Open the modal using the CORRECT ID from your HTML
     const modal = document.getElementById('accountUpdateOverlay');
     if (modal) {
@@ -515,13 +515,38 @@ function closeLowUsageModal() {
 
 function reviewLowUsage(lrn) {
     // 1. Resolve alert in backend
-    fetch(`/SchoolDashboard/ResolveLowUsageAlert?lrn=${lrn}`, { method: 'POST' })
+    // NOTE: Ensure your controller also marks the Notification as 'isRead = true'
+    fetch(`/LguDashboard/ResolveLowUsageAlert?lrn=${lrn}`, { method: 'POST' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
+                // --- THE UI FIX: REMOVE STUDENT FROM ALERT LIST ---
+                // Find the row in the Low Usage Modal and remove it
+                const alertRows = document.querySelectorAll('#lowUsageModal tbody tr');
+                alertRows.forEach(row => {
+                    if (row.innerText.includes(lrn)) {
+                        row.style.transition = "0.3s";
+                        row.style.opacity = "0";
+                        setTimeout(() => row.remove(), 300); // Delete from HTML
+                    }
+                });
+
+                // --- THE UI FIX: DECREASE NOTIFICATION BADGE ---
+                const badge = document.querySelector('.notif-badge');
+                if (badge) {
+                    let currentCount = parseInt(badge.innerText);
+                    if (currentCount > 1) {
+                        badge.innerText = currentCount - 1;
+                    } else {
+                        badge.remove(); // Hide the red circle if it was the last one
+                    }
+                }
+
+                // 2. Standard flow: Close modal and Navigate
                 closeLowUsageModal();
-                // 2. Navigate and Open profile
                 window.location.hash = 'students';
+
+                // 3. Open the actual profile for review
                 setTimeout(() => {
                     const rows = document.querySelectorAll('#lguStudentTable tbody tr');
                     rows.forEach(row => {
@@ -595,17 +620,13 @@ function closeAccountInfo() {
 // --- SCROLL SPY LOGIC ---
 window.addEventListener('scroll', () => {
     let current = "";
-    // 1. Get all your sections
     const sections = document.querySelectorAll('section.main-content');
     const navLinks = document.querySelectorAll('.top-nav a');
 
+    // 1. Get the current section ID
     sections.forEach(section => {
         const sectionTop = section.offsetTop;
-        const sectionHeight = section.clientHeight;
-
-        // Check if the scroll position is within the section
-        // (We subtract 200px to trigger the change slightly before reaching the top)
-        if (pageYOffset >= (sectionTop - 200)) {
+        if (pageYOffset >= (sectionTop - 250)) { // Adjusted offset for better accuracy
             current = section.getAttribute('id');
         }
     });
@@ -613,47 +634,78 @@ window.addEventListener('scroll', () => {
     // 2. Update the navbar links
     navLinks.forEach(link => {
         link.classList.remove('active');
-        if (link.getAttribute('href').includes(current)) {
+
+        // FIX: Only add 'active' if 'current' is NOT an empty string
+        // and if it matches the link's href
+        if (current !== "" && link.getAttribute('href').includes(current)) {
             link.classList.add('active');
         }
     });
+
+    // 3. AUTO-FIX: If at the very top of the page, force the first link (Dashboard) to be active
+    if (pageYOffset < 150) {
+        navLinks.forEach(link => link.classList.remove('active'));
+        if (navLinks.length > 0) {
+            navLinks[0].classList.add('active');
+        }
+    }
 });
 
-function toggleUserModal() {
-    const modal = document.getElementById('userModal');
-    const notifModal = document.getElementById('notifModal');
+    function toggleSidebar() {
+        document.getElementById('mobileSidebar').classList.toggle('active');
+    document.getElementById('sidebarOverlay').classList.toggle('active');
+    }
 
-    // 1. If notification modal is open, close it first
-    if (notifModal) notifModal.style.display = 'none';
+    // 2. PROFILE MODAL TOGGLE & DATA FETCH
+    function toggleUserModal() {
+        const modal = document.getElementById('userModal');
+    if (!modal) return;
 
+    // A. If the modal is already open, just close it
     if (modal.style.display === 'block') {
         modal.style.display = 'none';
-    } else {
-        // 2. Fetch fresh data from AccountController
-        fetch('/Account/GetMyProfile')
+    return;
+        }
+
+    // B. Close notification modal if it's open (Prevents overlapping)
+    const notifModal = document.getElementById('notifModal');
+    if (notifModal) notifModal.style.display = 'none';
+
+    // C. Show the modal immediately (User will see "Loading...")
+    modal.style.display = 'block';
+
+    // D. Fetch real data from the AccountController
+    fetch('/Account/GetMyProfile')
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    document.getElementById('my-prof-name').innerText = data.name;
-                    document.getElementById('my-prof-role').innerText = data.role;
-                    document.getElementById('my-prof-user').innerText = "@" + data.username;
-                    
-                    document.getElementById('my-prof-contact').innerText = data.contact;
-                    // 3. Show the modal
-                    modal.style.display = 'block';
+        // E. Map the C# JSON data to your HTML IDs
+        document.getElementById('my-prof-name').innerText = data.name;
+    document.getElementById('my-prof-role').innerText = data.role;
+    document.getElementById('my-prof-user').innerText = "@" + data.username;
+    document.getElementById('my-prof-contact').innerText = data.contact;
+                } else {
+        // If success is false (server restarted and static variable is wiped)
+        console.warn("User session lost. Redirecting to login.");
+    window.location.href = '/Account/Login';
                 }
+            })
+            .catch(err => {
+        console.error("Fetch Error:", err);
+    document.getElementById('my-prof-name').innerText = "Error Loading Data";
             });
     }
-}
 
-// Close when clicking outside
-window.addEventListener('click', function (e) {
-    const modal = document.getElementById('userModal');
-    const trigger = document.querySelector('.user-icon-wrapper');
-    if (!trigger.contains(e.target) && !modal.contains(e.target)) {
-        modal.style.display = 'none';
+    // 3. OPTIONAL: CLOSE DROPDOWN IF CLICKED OUTSIDE
+    window.onclick = function (event) {
+        if (!event.target.matches('.profile-btn') && !event.target.closest('.user-dropdown-modal')) {
+            const dropdown = document.getElementById('userModal');
+    if (dropdown && dropdown.style.display === 'block') {
+        dropdown.style.display = 'none';
+            }
+        }
     }
-});
+
 
 function exportTransportReport() {
     // 1. Initialize jsPDF (Landscape orientation)
@@ -663,14 +715,13 @@ function exportTransportReport() {
     // 2. Add a professional Header
     doc.setFontSize(18);
     doc.setTextColor(0, 119, 182); // Your brand blue
-    doc.text("Student Transport Monitoring System", 14, 15);
+    doc.text("Libreng Sakay Student Transport Monitoring System", 14, 15);
 
     doc.setFontSize(12);
     doc.setTextColor(100);
     doc.text(`Official Transport Activity Log - ${new Date().toLocaleDateString()}`, 14, 22);
 
-    // 3. Get the table data
-    // We target your modern-table class
+    
     const table = document.querySelector('.report-results table');
 
     if (!table || table.rows.length <= 1) {
@@ -678,18 +729,18 @@ function exportTransportReport() {
         return;
     }
 
-    // 4. Use AutoTable to build the PDF
+   
     doc.autoTable({
         html: table,
-        startY: 30, // Start after the header text
-        theme: 'striped', // Clean, professional look
-        headStyles: { fillColor: [16, 42, 67] }, // Dark Navy header
+        startY: 30, 
+        theme: 'striped',
+        headStyles: { fillColor: [16, 42, 67] },
         styles: { fontSize: 10, cellPadding: 4 },
-        // EXCLUDE THE ACTION COLUMN (The 'View Details' button)
+        
         didParseCell: function (data) {
-            // If the column header is "Action" or "Status", we can hide it or format it
-            if (data.column.index === 5) { // Assuming index 5 is the 'Action' column
-                data.cell.text = ""; // Don't print the button text
+           
+            if (data.column.index === 5) { 
+                data.cell.text = ""; 
             }
         }
     });
@@ -697,3 +748,25 @@ function exportTransportReport() {
     // 5. Download the file
     doc.save(`STMS_Report_${new Date().getTime()}.pdf`);
 }
+
+function toggleSidebar() {
+    const sidebar = document.getElementById('mobileSidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    sidebar.classList.toggle('active');
+    overlay.classList.toggle('active');
+}
+
+function dismissAllNotifications() {
+    if (confirm("Mark all notifications as read?")) {
+        fetch('/LguDashboard/DismissAllNotifications', { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.reload(); // Refresh to clear the Bell Icon
+                }
+            });
+    }
+}
+
+

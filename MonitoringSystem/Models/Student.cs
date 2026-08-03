@@ -65,9 +65,7 @@ namespace MonitoringSystem.Models
             }
         }
 
-        // --- 4. THE FIX: LOW USAGE PROPERTIES ---
-        // We mark these as [NotMapped] so they don't break the database
-        // The Controller will fill these values every time the page loads
+        
         [NotMapped]
         public bool IsLowUsage { get; set; } = false;
 

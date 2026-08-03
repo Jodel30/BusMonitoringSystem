@@ -148,5 +148,53 @@ namespace MonitoringSystem.Controllers
             }
             return Json(new { success = false, message = "Trip not found." });
         }
+
+        // 1. GET THE "PHONEBOOK" (Run this when the driver starts their shift)
+        [HttpGet]
+        public IActionResult GetOfflineDatabase()
+        {
+            var students = _context.Students
+                .Where(s => s.Status == "Active")
+                .Select(s => new {
+                    lrn = s.StudentLRN,
+                    name = s.FirstName + " " + s.LastName,
+                    level = s.GradeLevel,
+                    photo = s.PhotoPath,
+                    id = s.StudentSchoolID,
+                    address = s.Address
+                }).ToList();
+
+            return Json(students);
+        }
+
+        // 2.  (Run this when the signal returns)
+        [HttpPost]
+        public IActionResult SyncOfflineScans([FromBody] List<OfflineScanModel> scans)
+        {
+            if (scans == null || scans.Count == 0) return Json(new { success = false });
+
+            foreach (var item in scans)
+            {
+                var student = _context.Students.FirstOrDefault(s => s.StudentLRN == item.Lrn);
+                if (student != null)
+                {
+                    _context.TransportActivities.Add(new TransportActivity
+                    {
+                        StudentID = student.StudentID,
+                        TripID = item.TripId,
+                        EntryMethod = "Offline-QR",
+                        Time = DateTime.Parse(item.Time).TimeOfDay // Uses original boarding time!
+                    });
+                }
+            }
+            _context.SaveChanges();
+            return Json(new { success = true, message = $"{scans.Count} records synced." });
+        }
+        public class OfflineScanModel
+        {
+            public string Lrn { get; set; }
+            public int TripId { get; set; }
+            public string Time { get; set; }
+        }
     }
 }

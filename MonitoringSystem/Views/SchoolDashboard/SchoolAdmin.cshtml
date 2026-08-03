@@ -4,11 +4,12 @@
     Layout = "~/Views/Shared/SchoolLayout.cshtml";
 
     
-    var reviewAlertCount = Model.Students.Count(s => s.NeedsUpdate);
-    var qrReplacementCount = Model.Students.Count(s => s.NeedsNewQR);
-    var absenceAlertCount = Model.Students.Count(s => s.IsLongAbsence);
-    var totalAlerts = reviewAlertCount + qrReplacementCount + absenceAlertCount;
+    var reviewAlertCount = ViewBag.ReviewCount ?? 0;
+    var qrReplacementCount = ViewBag.QrCount ?? 0;
+    var absenceAlertCount = ViewBag.AbsenceCount ?? 0;
+    var totalAlerts = ViewBag.TotalAlerts ?? 0;
 }
+
  
 <!DOCTYPE html>
 <html lang="en">
@@ -43,7 +44,7 @@
 
             <div class="stats-grid">
                 <!-- Card 1: Total Students -->
-                <div class="stat-card">
+                <div class="stat-card" onclick="window.location.hash='#students'">
                     <div class="icon-box blue"><i class="fa-solid fa-users"></i></div>
                     <div class="info"><h3>Students</h3><p>@Model.Students.Count</p></div>
                     <img src="~/students-removebg-preview.png" class="bg-icon">
@@ -54,7 +55,7 @@
                     <div class="icon-box navy"><i class="fa-solid fa-qrcode"></i></div>
                     <div class="info">
                         <h3>Frequent Manual Check-in</h3>
-                        <p>@Model.Students.Count(s => s.NeedsNewQR)</p>
+                        <p id="frequentManualCount">@Model.Students.Count(s => s.NeedsNewQR)</p>
                     </div>
                     <img src="~/bus-removebg-preview.png" class="bg-icon">
                 </div>
@@ -64,7 +65,7 @@
                     <div class="icon-box grey"><i class="fa-solid fa-calendar-check"></i></div>
                     <div class="info">
                         <h3>Student Status Review</h3>
-                        <p>@Model.Students.Count(s => s.NeedsUpdate)</p>
+                        <p id="reviewPeriodCount">@Model.Students.Count(s => s.NeedsUpdate)</p>
                     </div>
                     <img src="~/users-removebg-preview.png" class="bg-icon">
                 </div>
@@ -72,7 +73,7 @@
                     <div class="icon-box grey" style="background:#f1f5f9; color:#64748b;"><i class="fa-solid fa-user-slash"></i></div>
                     <div class="info">
                         <h3>Student Status Update</h3>
-                        <p>@Model.Students.Count(s => s.IsLongAbsence)</p>
+                        <p id="absenceReviewCount">@Model.Students.Count(s => s.IsLongAbsence)</p>
                     </div>
                 </div>
             </div>
@@ -574,81 +575,96 @@
                     <div class="icon-box blue"><i class="fa-solid fa-users"></i></div>
                     <div class="insight-data">
                         <span class="label">Total Archive Records</span>
-                        <p>@Model.Students.Count(s => s.Status == "Inactive")</p>
+                        
+                        <p id="archiveCount">@Model.Students.Count(s => s.Status == "Inactive")</p>
                     </div>
                     <img src="~/users-removebg-preview.png">
                 </div>
             </div>
+
             <div class="glass-card mt-5 archive-container">
-            <div class="section-heading-row">
-                <div style="display:flex; align-items:center; gap:15px;">
+                <div class="section-heading-row" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px;">
                     <div>
                         <h2 style="color: #1e293b; margin:0;">Student Records Archive</h2>
                         <p style="color: #94a3b8; margin:0; font-size:12px;">List of students currently set to Inactive status.</p>
                     </div>
+
+                    <!-- ARCHIVE CALENDAR FILTER AREA -->
+                    <div id="arch-filter-area" style="display: flex; gap: 20px; align-items: center; justify-content: center; margin-bottom: 25px;">
+
+                        <!-- MODE TOGGLE -->
+                        <div class="report-view-toggle">
+                            <button class="toggle-btn active" onclick="arch_switchFilter('all', this)">All Time</button>
+                            <button class="toggle-btn" onclick="arch_switchFilter('yearly', this)">Yearly</button>
+                            <button class="toggle-btn" onclick="arch_switchFilter('monthly', this)">Monthly</button>
+                        </div>
+
+                        <!-- DYNAMIC INPUT: YEARLY (Simple Number Input) -->
+                        <div class="filter-controls" id="arch-year-box" style="display:none;">
+                            <input type="number" id="arch-year-input" class="modern-input" placeholder="YYYY" min="2020" max="2099" onchange="filterArchiveTable()">
+                        </div>
+
+                        <!-- DYNAMIC INPUT: MONTHLY (Calendar Month Picker) -->
+                        <div class="filter-controls" id="arch-month-box" style="display:none;">
+                            <input type="month" id="arch-month-input" class="modern-input" onchange="filterArchiveTable()">
+                        </div>
+                    </div>
                 </div>
-                <span class="badge-role" style="background:#f1f5f9; color:#64748b; border: 1px solid #e2e8f0;">Inactive Records</span>
-            </div>
 
-                <div class="search-mini" onclick="this.querySelector('input').focus();" style="cursor: text;">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input type="text" id="archiveSearch" placeholder="Search students" onkeyup="filterArchiveTable()">
-            </div>
+                <div class="search-mini" style="margin-top:20px; cursor: text;" onclick="this.querySelector('input').focus();">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" id="archiveSearch" placeholder="Search by LRN or Name..." onkeyup="filterArchiveTable()">
+                </div>
+
                 <div class="activity-logs-scroll">
-            <table class="modern-table" id="archiveTable">
-                <thead>
-                    <tr style="background: #f8fafc;">
-                        <th>LRN</th>
-                        <th>Full Name</th>
-                        <th>Grade/Section</th>
-                        <th style="text-align:center;">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <!-- FILTER ONLY INACTIVE STUDENTS -->
-                    @if (Model.Students.Any(s => s.Status == "Inactive"))
-                    {
-                                @foreach (var student in Model.Students.Where(s => s.Status != null && s.Status.Equals("Inactive", StringComparison.OrdinalIgnoreCase)))
-                        {
-                            <tr class="archived-row">
-                                <td><span class="id-tag" style="background:#f1f5f9; color:#64748b;">@student.StudentLRN</span></td>
-                                <td><strong style="color:#64748b;">@student.FirstName @student.MiddleName @student.LastName</strong></td>
-                                <td style="color:#94a3b8;">@student.GradeLevel - @student.Section</td>
-                                    <td style="text-align:center;">
-                                        <div style="display:flex; gap:10px; justify-content:center;">
-                                            <!-- RESTORE BUTTON -->
-                                            <button type="button" class="btn-restore"
-                                                    onclick="askConfirm('restore', '@student.StudentID', '@Html.Raw(student.FirstName) @Html.Raw(student.LastName)')">
-                                                <i class="fa-solid fa-rotate-left"></i> Restore
-                                            </button>
-
-                                            <!-- DELETE BUTTON  -->
-                                            <button type="button" class="btn-delete"
-                                                    onclick="askConfirm('delete', '@student.StudentID', '@Html.Raw(student.FirstName) @Html.Raw(student.LastName)')">
-                                                <i class="fa-solid fa-trash-can"></i> Delete
-                                            </button>
-
-                                            <!-- HIDDEN FORM FOR ACTUAL DELETION -->
-                                            <form id="delete-form-@student.StudentID" asp-action="DeleteStudent" asp-controller="SchoolDashboard" method="post" style="display:none;">
-                                                <input type="hidden" name="StudentId" value="@student.StudentID" />
-                                            </form>
-                                        </div>
-                                    </td>   
+                    <table class="modern-table" id="archiveTable">
+                        <thead>
+                            <tr style="background: #f8fafc;">
+                                <th>LRN</th>
+                                <th>Full Name</th>
+                                <th>Grade/Section</th>
+                                <th style="text-align:center;">Action</th>
                             </tr>
-                        }
-                    }
-                    else
-                    {
-                        <tr>
-                            <td colspan="4" style="text-align:center; padding:50px; color:#cbd5e1;">
-                                <i class="fa-solid fa-folder-open" style="font-size:30px; display:block; margin-bottom:10px;"></i>
-                                The archive is currently empty.
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-                
-            </table>
+                        </thead>
+                        <tbody>
+                            @if (Model.Students.Any(s => s.Status == "Inactive"))
+                            {
+                                @foreach (var student in Model.Students.Where(s => s.Status != null && s.Status.Equals("Inactive", StringComparison.OrdinalIgnoreCase)))
+                                {
+                    
+                                    <tr class="archived-row"
+                                        data-year="@student.DateRegistered.Year"
+                                        data-month="@student.DateRegistered.ToString("yyyy-MM")">
+                                        <td><span class="id-tag" style="background:#f1f5f9; color:#64748b;">@student.StudentLRN</span></td>
+                                        <td><strong style="color:#64748b;">@student.FirstName @student.MiddleName @student.LastName</strong></td>
+                                        <td style="color:#94a3b8;">@student.GradeLevel - @student.Section</td>
+                                        <td style="text-align:center;">
+                                            <div style="display:flex; gap:10px; justify-content:center;">
+                                                <button type="button" class="btn-restore" onclick="askConfirm('restore', '@student.StudentID', '@Html.Raw(student.FirstName) @Html.Raw(student.LastName)')">
+                                                    <i class="fa-solid fa-rotate-left"></i> Restore
+                                                </button>
+                                                <button type="button" class="btn-delete" onclick="askConfirm('delete', '@student.StudentID', '@Html.Raw(student.FirstName) @Html.Raw(student.LastName)')">
+                                                    <i class="fa-solid fa-trash-can"></i> Delete
+                                                </button>
+                                                <form id="delete-form-@student.StudentID" asp-action="DeleteStudent" asp-controller="SchoolDashboard" method="post" style="display:none;">
+                                                    <input type="hidden" name="StudentId" value="@student.StudentID" />
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr id="no-archive-data">
+                                    <td colspan="4" style="text-align:center; padding:50px; color:#cbd5e1;">
+                                        <i class="fa-solid fa-folder-open" style="font-size:30px; display:block; margin-bottom:10px;"></i>
+                                        The archive is currently empty.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
             </div>
                 <!-- UNIFIED CONFIRMATION MODAL -->
                 <div class="modal-overlay" id="customConfirmModal">
@@ -677,7 +693,8 @@
             <div class="notif-body">
                 @if (totalAlerts > 0)
                 {
-                    <!-- NOTIFICATION 1: GRADE LEVEL UPDATES (Red Alert) -->
+                    <!-- 1. GRADE LEVEL UPDATES (Red Alert) -->
+                    <!-- We now check the count from the database records -->
                     @if (reviewAlertCount > 0)
                     {
                         <div class="notif-item alert" onclick="openNeedsUpdateModal(); toggleNotifModal();">
@@ -686,13 +703,13 @@
                             </div>
                             <div class="notif-text">
                                 <strong style="display:block; font-size:13px; color:#1e293b;">Grade Level Update Due</strong>
-                                <p style="font-size:12px; color:#64748b; margin:3px 0;">@reviewAlertCount students have reached their 1-year review period.</p>
+                                <p style="font-size:12px; color:#64748b; margin:3px 0;">@reviewAlertCount students require a grade level review.</p>
                                 <small style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Action Required</small>
                             </div>
                         </div>
                     }
 
-                    <!-- NOTIFICATION 2: QR REPLACEMENT (Orange Warning) -->
+                    <!-- 2. QR REPLACEMENT (Orange Warning) -->
                     @if (qrReplacementCount > 0)
                     {
                         <div class="notif-item warning" onclick="openFrequentManualModal(); toggleNotifModal();" style="border-top: 1px solid #f1f5f9;">
@@ -701,30 +718,30 @@
                             </div>
                             <div class="notif-text">
                                 <strong style="display:block; font-size:13px; color:#1e293b;">ID Replacement Suggested</strong>
-                                <p style="font-size:12px; color:#64748b; margin:3px 0;">@qrReplacementCount students are using manual boarding frequently.</p>
+                                <p style="font-size:12px; color:#64748b; margin:3px 0;">@qrReplacementCount students need new QR identities.</p>
                                 <small style="font-size:10px; color:#94a3b8; font-weight:700; text-transform:uppercase;">Maintenance Needed</small>
                             </div>
                         </div>
                     }
-                    <!-- NEW ALERT 3: PROLONGED ABSENCE -->
+
+                    <!-- 3. PROLONGED ABSENCE (Grey Info) -->
                     @if (absenceAlertCount > 0)
                     {
                         <div class="notif-item info" onclick="openAbsenceModal(); toggleNotifModal();" style="border-top: 1px solid #f1f5f9;">
-                            <div class="notif-icon" style="background:#f1f5f9; color:#64748b;">
+                            <div class="notif-icon" style="background:#f1f5f9; color:#64748b; width:35px; height:35px; border-radius:10px; display:flex; align-items:center; justify-content:center;">
                                 <i class="fa-solid fa-user-clock"></i>
                             </div>
                             <div class="notif-text">
                                 <strong>Absence Review Required</strong>
-                                <p>@absenceAlertCount students have not boarded in over 30 days.</p>
+                                <p>@absenceAlertCount students have been inactive for 30+ days.</p>
                                 <small style="color:#64748b; font-weight:700;">Operational Review</small>
                             </div>
                         </div>
                     }
                 }
-
                 else
                 {
-                    <!-- EMPTY STATE: SHOWS IF NO ALERTS AT ALL -->
+                    <!-- EMPTY STATE: SHOWS ONLY IF totalAlerts is 0 -->
                     <div style="padding: 40px 20px; text-align: center; color: #94a3b8;">
                         <i class="fa-solid fa-circle-check" style="font-size: 30px; color: #2ecc71; margin-bottom: 10px; display: block;"></i>
                         <p style="font-size: 13px; margin: 0;">Your system is all caught up!</p>
@@ -735,7 +752,7 @@
             @if (totalAlerts > 0)
             {
                 <div class="notif-footer">
-                    <a href="#" style="text-decoration:none; font-size:12px; color:#0077b6; font-weight:700;">Mark all as read</a>
+                    <button class="btn-dismiss-all" onclick="dismissAllNotifications()">Dismiss All</button>
                 </div>
             }
         </div>

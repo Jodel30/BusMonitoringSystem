@@ -18,71 +18,142 @@ namespace MonitoringSystem.Controllers
 
         public IActionResult Index()
         {
-            // 1. Fetch data from the new table names defined in DbContext
             var students = _context.Students.ToList();
             var allActivities = _context.TransportActivities.ToList();
             var today = DateTime.Now;
 
-            // --- UPDATED LOGIC: Map LRN to StudentLRN and Status to isActive ---
             foreach (var s in students)
             {
-                // We count trips from the TransportActivities table
-                // Since the ERD uses StudentID (int), we link by ID for better performance
-                int tripCount = allActivities.Count(act =>
-                    act.StudentID == s.StudentID &&
-                    act.Time != null // In a real app, you'd check a Date field here too
-                );
-
+                // 1. Calculate trip counts
+                int tripCount = allActivities.Count(act => act.StudentID == s.StudentID);
                 s.WeeklyTripCount = tripCount;
-
-                // Check alerts only on Friday for active students
-                if (today.DayOfWeek == DayOfWeek.Friday && s.Status == "Active" && !s.LowUsageAlertResolved)
+                
+                // 2. Business Logic for Low Usage (Triggered on Fridays)
+                if (s.Status == "Active" && !s.LowUsageAlertResolved)
                 {
                     s.IsLowUsage = (tripCount <= 3);
+                    if (s.IsLowUsage)
+                    {
+                        CreateNotificationIfNotExists(s.StudentID, "Low Usage");
+                    }
                 }
-                else
+
+                // 3. Business Logic for Absence
+
+                if (s.IsLongAbsence)
                 {
-                    s.IsLowUsage = false;
+                    CreateNotificationIfNotExists(s.StudentID, "Long Absence");
+                    
+                }
+
+                // 4. Business Logic for Manual Scans (Needs New QR)
+                if (s.NeedsNewQR)
+                {
+                    CreateNotificationIfNotExists(s.StudentID, "Manual Entry Alert");
                 }
             }
 
-            // 2. Prepare ViewModel using new table names
+            _context.SaveChanges();
+
+            // 5. Fetch unread notifications from Database
+            var lguNotifs = _context.Notifications
+        .Where(n => !n.isRead && (n.NotificationType == "Low Usage" || n.NotificationType == "Long Absence"))
+        .ToList();
+
+            foreach (var s in students)
+            {
+                s.IsLowUsage = lguNotifs.Any(n => n.StudentID == s.StudentID && n.NotificationType == "Low Usage");
+            }
+
+            // 6. Prepare ViewModel
             var viewModel = new LguDashboardViewModel
             {
                 Students = students,
-                // Changed TripLogs to Trips
                 TripLogs = _context.Trips.OrderByDescending(t => t.TripID).ToList(),
-                // Changed Accounts to Users
                 Accounts = _context.Users.ToList(),
-                // Changed sorting to LogDate
-                ActivityLogs = _context.ActivityLogs.OrderByDescending(l => l.LogDate).ThenByDescending(l => l.LogTime).ToList()
+                ActivityLogs = _context.ActivityLogs.OrderByDescending(l => l.LogDate).ThenByDescending(l => l.LogTime).ToList(),
+                Notifications = lguNotifs
             };
 
-            // 3. PRE-CALCULATE ALERTS (Using AsEnumerable to allow C# logic checks)
-            var studentEnum = students.AsEnumerable();
-            ViewBag.ReviewCount = studentEnum.Count(s => s.NeedsUpdate);
-            ViewBag.ManualCount = studentEnum.Count(s => s.NeedsNewQR);
-            ViewBag.AbsenceCount = studentEnum.Count(s => s.IsLongAbsence);
-            ViewBag.LowUsageCount = studentEnum.Count(s => s.IsLowUsage);
 
-            ViewBag.TotalAlerts = (int)ViewBag.ReviewCount + (int)ViewBag.ManualCount +
-                                  (int)ViewBag.AbsenceCount + (int)ViewBag.LowUsageCount;
+            int lowCount = lguNotifs.Count(n => n.NotificationType == "Low Usage");
+            int absCount = lguNotifs.Count(n => n.NotificationType == "Long Absence");
+
+            // Second, calculate how many active BOXES will show up in the modal
+            int categoryCount = 0;
+            if (lowCount > 0) categoryCount++;
+            if (absCount > 0) categoryCount++;
+
+            ViewBag.TotalAlerts = categoryCount;
+            ViewBag.LowUsageCount = lowCount;
+            ViewBag.AbsenceCount = absCount;
+
 
             return View(viewModel);
+        }
+
+        private void CreateNotificationIfNotExists(int studentId, string type)
+        {
+
+            DateTime today = DateTime.Today;
+
+            bool exists = _context.Notifications.Any(n =>
+                n.StudentID == studentId &&
+                n.NotificationType == type &&
+                n.Date.Date == today);
+
+            if (!exists)
+            {
+                _context.Notifications.Add(new Notification
+                {
+                    StudentID = studentId,
+                    NotificationType = type,
+                    Date = DateTime.Now,
+                    isRead = false
+                });
+
+            }
+        }
+
+        [HttpPost]
+        public IActionResult MarkNotificationAsRead(int id)
+        {
+            var notif = _context.Notifications.Find(id);
+            if (notif != null)
+            {
+                notif.isRead = true;
+                _context.SaveChanges();
+                return Json(new { success = true });
+            }
+            return Json(new { success = false });
         }
 
         [HttpPost]
         public IActionResult ResolveLowUsageAlert(string lrn)
         {
-            // Changed LRN to StudentLRN
-            var student = _context.Students.FirstOrDefault(s => s.StudentLRN.Trim() == lrn.Trim());
+            // 1. Find the student
+            var student = _context.Students.FirstOrDefault(s => s.StudentLRN == lrn);
 
             if (student != null)
             {
+                // 2. Set a flag so they don't trigger the "Low Usage" logic again immediately
                 student.LowUsageAlertResolved = true;
+
+                // 3. Find and mark the specific database notification as READ
+                var relatedNotifs = _context.Notifications.Where(n =>
+                    n.StudentID == student.StudentID &&
+                    n.NotificationType == "Low Usage" &&
+                    !n.isRead).ToList();
+
+                foreach (var notif in relatedNotifs)
+                {
+                    notif.isRead = true;
+                }
+
                 _context.SaveChanges();
                 return Json(new { success = true });
             }
+
             return Json(new { success = false });
         }
 
@@ -91,30 +162,39 @@ namespace MonitoringSystem.Controllers
         {
             if (model != null)
             {
-                // Changed Accounts to Users
                 _context.Users.Add(model);
                 _context.SaveChanges();
-
                 return Redirect(Url.Action("Index") + "#user");
             }
-
             return RedirectToAction("Index");
         }
 
         [HttpPost]
-        public IActionResult UpdateAccountCredentials(string OriginalUsername, string NewUsername, string NewPassword)
+        public IActionResult UpdateAccountCredentials(string OriginalUsername, string NewUsername, string NewPassword, bool isActive)
         {
-            // Changed Accounts to Users
             var account = _context.Users.FirstOrDefault(u => u.Username == OriginalUsername);
-
             if (account != null)
             {
                 account.Username = NewUsername;
-                account.Password = NewPassword;
+                account.isActive = isActive;
+                if (!string.IsNullOrWhiteSpace(NewPassword))
+                {
+                    account.Password = NewPassword;
+                }
                 _context.SaveChanges();
             }
-
             return Redirect(Url.Action("Index") + "#user");
+        }
+        [HttpPost]
+        public IActionResult DismissAllNotifications()
+        {
+            var unread = _context.Notifications.Where(n => !n.isRead).ToList();
+            foreach (var n in unread)
+            {
+                n.isRead = true;
+            }
+            _context.SaveChanges();
+            return Json(new { success = true });
         }
     }
 }

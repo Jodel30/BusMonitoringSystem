@@ -37,6 +37,7 @@ body {
     z-index: 1000;
     box-shadow: 0 10px 30px rgba(0, 119, 182, 0.1);
     border: 1px solid rgba(255,255,255,0.4);
+    flex-direction: column;
 }
 
 .nav-container {
@@ -119,8 +120,73 @@ body {
         transform: scale(1.1);
     }
 
+@media (max-width: 1024px) {
+    .top-nav {
+        top: 0;
+        width: 100%;
+        max-width: none;
+        height: auto !important;
+        border-radius: 0;
+        transform: none;
+        left: 0;
+        padding: 10px 0;
+    }
+
+    /* ROW 1: Logo and Icons */
+    .nav-container {
+        padding: 0 15px;
+        height: 60px;
+    }
+
+    /* ROW 2: The Navigation Links (Pill Style) */
+    .top-nav nav {
+        width: 100%;
+        overflow-x: auto; /* Allows swiping links left/right */
+        padding: 10px 0;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .top-nav nav::-webkit-scrollbar {
+        display: none; /* Hide scrollbar for a clean app look */
+    }
+
+    .top-nav ul {
+        padding: 0 15px;
+        gap: 8px;
+    }
+
+    .top-nav a {
+        font-size: 13px;
+        padding: 8px 15px;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 50px; /* Professional Pill look */
+        white-space: nowrap; /* Prevents text from wrapping to 2 lines */
+    }
+
+    .top-nav a.active::after {
+        display: none; /* Remove underline on mobile, use background instead */
+    }
+
+    .top-nav a.active {
+        background: #00d4ff;
+        color: #102a43 !important;
+    }
+
+    .brand span {
+        display: none; /* Show only logo on mobile to save space */
+    }
+}
+
+/* Adjust Main content so it doesn't go under header */
+@media (max-width: 1024px) {
+    .main-wrapper {
+        padding-top: 90px !important;
+    }
+}
+
 .main-wrapper {
-    padding: 130px 4% 50px;
+    padding: 90px 4% 50px;
 }
 
 .main-content {
@@ -1858,3 +1924,212 @@ hr {
         z-index: 10;
         box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.05); /* Subtle line under header */
     }
+
+/* ==========================================
+   RESPONSIVE OVERRIDES (Append to Bottom)
+   ========================================== */
+
+/* --- 1. TABLET VIEW (Under 1024px) --- */
+@media (max-width: 1024px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr) !important; /* 4 columns -> 2 columns */
+        margin-top: 20px;
+    }
+
+    .analytics-summary {
+        grid-template-columns: repeat(2, 1fr) !important; /* 3 columns -> 2 columns */
+    }
+
+    .hero-banner {
+        padding: 40px !important;
+    }
+
+    .hero-visual img {
+        width: 300px !important;
+    }
+
+    .user-management-grid {
+        grid-template-columns: 1fr !important; /* Stack Form and List */
+    }
+}
+
+/* --- 2. MOBILE VIEW (Under 768px) --- */
+@media (max-width: 768px) {
+    /* Navigation Adjustments */
+    .top-nav {
+        top: 0 !important;
+        width: 100% !important;
+        border-radius: 0 !important;
+        height: auto !important;
+        padding: 10px 0;
+    }
+
+    .nav-container {
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .top-nav ul {
+        gap: 5px !important;
+        font-size: 14px !important;
+    }
+
+    .top-nav a {
+        padding: 8px 10px !important;
+    }
+
+    
+    .main-wrapper {
+        padding: 160px 15px 50px !important;
+    }
+
+    
+    .hero-banner {
+        flex-direction: column !important;
+        text-align: center;
+        padding: 30px 20px !important;
+    }
+
+    .hero-text h1 {
+        font-size: 26px !important;
+    }
+
+    .hero-visual img {
+        width: 100% !important;
+        max-width: 250px;
+        margin-top: 20px;
+    }
+
+    
+    .stats-grid, .analytics-summary {
+        grid-template-columns: 1fr !important; 
+        padding: 0 15px !important;
+    }
+
+    .stat-card, .insight-card {
+        width: 100% !important;
+    }
+
+    
+    .activity-logs-scroll {
+        overflow-x: auto !important; 
+        display: block;
+        width: 100%;
+    }
+
+    .modern-table {
+        min-width: 600px !important; 
+    }
+
+    
+    .profile-container {
+        flex-direction: column !important; 
+    }
+
+    .profile-sidebar {
+        padding: 30px 20px !important;
+    }
+
+    .profile-details {
+        padding: 25px !important;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr !important; 
+    }
+
+    .profile-photo-frame {
+        width: 120px !important;
+        height: 120px !important;
+    }
+
+    
+    .section-heading {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .search-wrapper {
+        width: 100% !important;
+    }
+
+        .search-wrapper input {
+            width: 100% !important;
+        }
+}
+
+/* --- 3. SMALL MOBILE (Under 480px) --- */
+@media (max-width: 480px) {
+    .report-filters {
+        flex-direction: column !important;
+        padding: 20px !important;
+        gap: 20px;
+    }
+
+    .filter-controls {
+        flex-direction: column;
+        width: 100%;
+    }
+
+    .modern-input, .btn-generate {
+        width: 100% !important;
+    }
+
+    .notif-modal {
+        width: 90% !important;
+        right: 5% !important;
+    }
+}
+.notif-badge {
+    position: absolute;
+    top: -5px; 
+    right: -8px;
+    background: #ef4444; 
+    color: white;
+    font-size: 11px;
+    font-weight: 800;
+    min-width: 18px; 
+    height: 18px;
+    border-radius: 50%; 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #0077b6; 
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    line-height: 1;
+    pointer-events: none; 
+}
+
+.inactive-user-row {
+    background: #f8fafc !important;
+    border: 1px dashed #cbd5e1 !important;
+}
+
+    
+    .inactive-user-row .user-identity-box {
+        filter: blur(1.5px);
+        opacity: 0.5;
+        pointer-events: none; 
+    }
+
+    
+    .inactive-user-row .user-actions-group {
+        filter: none !important;
+        opacity: 1 !important;
+    }
+
+    
+    .inactive-user-row::before {
+        content: "DEACTIVATED";
+        position: absolute;
+        left: 20px;
+        top: 5px;
+        background: #ef4444;
+        color: white;
+        font-size: 8px;
+        font-weight: 900;
+        padding: 2px 6px;
+        border-radius: 4px;
+        z-index: 5;
+    }   

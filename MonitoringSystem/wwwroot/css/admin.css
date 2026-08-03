@@ -121,7 +121,7 @@ body {
     }
 
 .main-wrapper {
-    padding: 130px 4% 50px;
+    padding: 90px 4% 50px;
 }
 
 .main-content {
@@ -915,7 +915,7 @@ hr {
     position: absolute;
     top: -5px;
     right: -8px;
-    background: #ef4444; /* Bright Red */
+    background: #ef4444; 
     color: white;
     font-size: 10px;
     font-weight: 800;
@@ -1482,3 +1482,185 @@ hr {
         z-index: 10;
         box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.05); /* Subtle line under header */
     }
+/* ==========================================
+   RESPONSIVE OVERRIDES (MOBILE & TABLET)
+   ========================================== */
+
+/* 1. TABLET VIEW (Under 1200px) */
+@media (max-width: 1200px) {
+    .top-nav {
+        width: 98%;
+        padding: 0 15px;
+    }
+
+        .top-nav ul {
+            margin-left: 50px;
+            font-size: 16px;
+        }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr); /* 2x2 Grid instead of 4 */
+        margin-top: -20px;
+    }
+
+    .hero-banner {
+        padding: 40px;
+    }
+
+    .hero-visual img {
+        width: 300px;
+    }
+}
+
+/* 2. SMALL TABLET / LARGE PHONE (Under 992px) */
+@media (max-width: 992px) {
+    .hero-banner {
+        flex-direction: column; /* Stack text and image */
+        text-align: center;
+        gap: 30px;
+    }
+
+    .hero-text h1 {
+        font-size: 32px;
+    }
+
+    .hero-visual img {
+        width: 100%;
+        max-width: 350px;
+    }
+
+    .form-grid {
+        grid-template-columns: repeat(2, 1fr); /* 2 columns for forms */
+    }
+
+    .full-width {
+        grid-column: span 2;
+    }
+}
+
+/* 3. MOBILE VIEW (Under 768px) */
+@media (max-width: 768px) {
+    .top-nav {
+        height: auto;
+        padding: 15px;
+        top: 10px;
+    }
+
+    .nav-container {
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .top-nav ul {
+        margin-left: 0;
+        gap: 10px;
+        font-size: 14px;
+        flex-wrap: wrap; 
+        justify-content: center;
+    }
+
+    .main-wrapper {
+        padding: 180px 4% 30px; 
+    }
+
+    .stats-grid {
+        grid-template-columns: 1fr; /* Stack stats 1 per row */
+        padding: 0 20px;
+    }
+
+    .hero-banner {
+        padding: 30px 20px;
+    }
+
+    .hero-text h1 {
+        font-size: 26px;
+    }
+
+    /* Profile Modal Responsiveness */
+    .profile-container {
+        flex-direction: column; /* Stack photo on top of details */
+    }
+
+    .profile-sidebar {
+        padding: 30px 20px;
+    }
+
+    .profile-details {
+        padding: 30px 20px;
+    }
+
+    .info-grid {
+        grid-template-columns: 1fr; /* Info items 1 per row */
+    }
+
+    .info-item.full {
+        grid-column: span 1;
+    }
+
+    /* Registration Form */
+    .form-grid {
+        grid-template-columns: 1fr; /* Stack form fields */
+    }
+
+    .full-width {
+        grid-column: span 1;
+    }
+
+    .photo-upload-container {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    /* Success/Confirm Modals */
+    .modal-content {
+        width: 95%;
+        padding: 20px !important;
+    }
+
+    /* Tables */
+    .activity-logs-scroll {
+        overflow-x: auto; /* Allow horizontal swipe for long tables */
+    }
+
+    .modern-table {
+        min-width: 600px; /* Keeps table from squishing too much */
+    }
+
+    /* Action Buttons in Table */
+    .action-buttons-container {
+        margin-left: 0;
+        justify-content: center;
+        margin-top: 10px;
+    }
+}
+
+/* 4. VERY SMALL PHONES (Under 480px) */
+@media (max-width: 480px) {
+    .top-nav {
+        border-radius: 15px;
+    }
+
+    .brand img {
+        height: 40px;
+    }
+
+    .top-nav ul {
+        font-size: 12px;
+    }
+
+    .hero-text h1 {
+        font-size: 22px;
+    }
+
+    .stat-card p {
+        font-size: 22px;
+    }
+
+    .btn-primary-form, .btn-secondary {
+        width: 100%; /* Full width buttons for easy tapping */
+    }
+
+    .form-footer {
+        flex-direction: column;
+    }
+}

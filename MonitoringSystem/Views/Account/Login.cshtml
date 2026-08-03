@@ -3,19 +3,23 @@
 }
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Login - STMS</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
 
     <style>
         body {
             margin: 0;
             font-family: 'Plus Jakarta Sans', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            height: 100vh;
+            min-height: 100vh;
             display: flex;
-            overflow: hidden;
+            background-color: #f4f7fa;
         }
 
+        /* --- DESKTOP LAYOUT --- */
         .left {
             width: 50%;
             position: relative;
@@ -61,17 +65,18 @@
 
         .right {
             width: 50%;
-            background: #f4f7fa;
             display: flex;
             justify-content: center;
             align-items: center;
+            padding: 20px;
         }
 
         .login-box {
-            width: 380px;
+            width: 100%;
+            max-width: 400px;
             padding: 45px;
             border-radius: 24px;
-            background: rgba(255, 255, 255, 0.85);
+            background: rgba(255, 255, 255, 0.95);
             backdrop-filter: blur(15px);
             box-shadow: 0 20px 50px rgba(0,0,0,0.1);
             text-align: center;
@@ -103,20 +108,18 @@
                 box-shadow: 0 0 8px rgba(33, 150, 203, 0.2);
             }
 
-        /* --- NEW REMEMBER ME STYLES --- */
         .remember-me-container {
             display: flex;
             align-items: center;
             justify-content: flex-start;
             margin-bottom: 25px;
-            padding: 0 5px;
         }
 
             .remember-me-container input[type="checkbox"] {
                 width: 18px;
                 height: 18px;
                 cursor: pointer;
-                accent-color: #0077b6; /* Matches your brand blue */
+                accent-color: #0077b6;
             }
 
             .remember-me-container label {
@@ -124,10 +127,7 @@
                 color: #64748b;
                 cursor: pointer;
                 margin-left: 10px;
-                user-select: none;
-                font-weight: 500;
             }
-        /* ------------------------------ */
 
         .login-box button {
             width: 100%;
@@ -145,53 +145,145 @@
             .login-box button:hover {
                 background: #333;
                 transform: translateY(-2px);
-                box-shadow: 0 10px 20px rgba(0,0,0,0.15);
             }
-
-        .error {
-            color: #e74c3c;
-            margin-top: 15px;
-            font-size: 14px;
-            font-weight: 500;
-        }
 
         .login-alert {
             display: flex;
             align-items: center;
             gap: 12px;
-            background: #fff1f2; /* Light red/pink */
+            background: #fff1f2;
             border: 1px solid #fecaca;
             padding: 12px 15px;
             border-radius: 12px;
-            color: #b91c1c; /* Deep professional red */
+            color: #b91c1c;
             font-size: 13px;
-            font-weight: 600;
             margin-top: 20px;
             text-align: left;
-            animation: shake 0.4s ease-in-out;
         }
 
-            .login-alert i {
-                font-size: 16px;
-                color: #ef4444;
+        /*RESPONSIVE MEDIA QUERIES*/
+
+        /* Tablets */
+        @@media (max-width: 1024px) {
+            .left-content h1
+
+        {
+            font-size: 40px;
+        }
+
+        .login-box {
+            padding: 35px;
+        }
+
+        }
+        /*MOBILE VIEW - (Under 768px)*/
+        @@media (max-width: 768px) {
+            html, body {
+               
+                overflow-x: hidden;
+                width: 100%;
+                position: relative;
             }
 
+            body {
+                flex-direction: column;
+                display: flex;
+                align-items: center;
+                background-color: #102a43; 
+            }
+
+            .left {
+                width: 100%;
+                height: 40vh;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                background-position: center center;
+            }
+
+                .left::before {
+                    background: linear-gradient(to bottom, rgba(33, 150, 203, 0.8) 0%, rgba(16, 42, 67, 1) 100% ) !important;
+                }
+
+            .left-content {
+                padding: 20px;
+                text-align: center;
+                width: 100%;
+                max-width: 100%; 
+                margin-top: -40px;
+            }
+
+            .right {
+                width: 100%;
+                min-height: 60vh;
+                background: transparent;
+                display: flex;
+                justify-content: center; 
+                align-items: flex-start;
+                padding: 0;
+                margin-top: -80px; 
+                z-index: 10;
+            }
+
+            .login-box {
+                width: 90% !important;
+                max-width: 380px;
+                padding: 30px;
+                border-radius: 28px;
+                background: rgba(255, 255, 255, 0.1) !important;
+                backdrop-filter: blur(15px);
+                -webkit-backdrop-filter: blur(15px);
+                border: 1px solid rgba(255, 255, 255, 0.2);
+                box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+                margin: 0 auto;
+            }
+
+                .login-box h2 {
+                    color: white !important;
+                    font-size: 24px;
+                    margin-bottom: 20px;
+                }
+                .login-box input[type="text"],
+                .login-box input[type="password"] {
+                    width: 100%;
+                    box-sizing: border-box; 
+                }
+
+            .remember-me-container label {
+                font-size: 14px;
+                color: #fff;
+                cursor: pointer;
+                margin-left: 10px;
+            }
+        }
 
         
+        /*SMALL PHONES (iPhone SE, etc.) */
+        @@media (max-width: 380px) {
+            .left {
+                height: 35vh;
+            }
+
+            .right {
+                margin-top: -60px;
+            }
+
+            .login-box {
+                padding: 20px;
+            }
+        }
     </style>
 </head>
 
 <body>
 
-    <!-- LEFT SECTION -->
     <div class="left">
         <div class="left-content">
-            <h1>Libreng Sakay<br>Student Transport Monitoring System</h1>
-            <p>for Patao National High School</p>
+            <h1>Libreng Sakay<br>Monitoring System</h1>
+            <p>Patao National High School</p>
         </div>
     </div>
 
-    <!-- RIGHT SECTION -->
     <div class="right">
         <div class="login-box">
             <h2>Sign In</h2>
@@ -200,7 +292,6 @@
                 <input type="text" name="username" placeholder="Username" required />
                 <input type="password" name="password" placeholder="Password" required />
 
-                <!-- NEW REMEMBER ME CHECKBOX -->
                 <div class="remember-me-container">
                     <input type="checkbox" name="rememberMe" id="rememberMe" value="true">
                     <label for="rememberMe">Remember me</label>
@@ -208,6 +299,7 @@
 
                 <button type="submit">Log In</button>
             </form>
+
             @if (ViewBag.Error != null)
             {
                 <div class="login-alert">

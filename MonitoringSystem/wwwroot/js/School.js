@@ -352,13 +352,116 @@ function sch_switchReport(type, clickedBtn) {
     }
 }
 function filterArchiveTable() {
-    let input = document.getElementById("archiveSearch").value.toUpperCase();
+    // 1. Get Search Value
+    let searchInput = document.getElementById("archiveSearch").value.toUpperCase();
+
+    // 2. Determine which mode is active by looking at the toggle buttons
+    // We look for the button that has the 'active' class
+    const activeBtn = document.querySelector('.report-view-toggle .toggle-btn.active');
+    const mode = activeBtn ? activeBtn.innerText.toLowerCase() : "all time";
+
+    // 3. Get the filter values from the dynamic inputs
+    let targetYear = document.getElementById("arch-year-input").value;   // e.g., "2024"
+    let targetMonth = document.getElementById("arch-month-input").value; // e.g., "2024-05"
+
+    // 4. Select all rows
     let rows = document.querySelectorAll("#archiveTable tbody tr.archived-row");
+    let visibleCount = 0;
 
     rows.forEach(row => {
         let text = row.innerText.toUpperCase();
-        row.style.display = text.includes(input) ? "" : "none";
+        let rowYear = row.getAttribute("data-year");   // "2024"
+        let rowMonth = row.getAttribute("data-month"); // "2024-05"
+
+        // --- THE LOGIC ENGINE ---
+        let matchesSearch = text.includes(searchInput);
+        let matchesDate = false;
+
+        if (mode.includes("all")) {
+            matchesDate = true; // Show everything
+        }
+        else if (mode.includes("yearly")) {
+            // Match if year input is empty OR matches exactly
+            matchesDate = (targetYear === "" || rowYear === targetYear);
+        }
+        else if (mode.includes("monthly")) {
+            // Match if month input is empty OR matches exactly
+            matchesDate = (targetMonth === "" || rowMonth === targetMonth);
+        }
+
+        // 5. Final decision: Show only if BOTH search and date match
+        if (matchesSearch && matchesDate) {
+            row.style.display = "";
+            visibleCount++;
+        } else {
+            row.style.display = "none";
+        }
     });
+
+    // 6. Update the counter on the dashboard
+    const countDisplay = document.getElementById("archiveCount");
+    if (countDisplay) {
+        countDisplay.innerText = visibleCount;
+    }
+}
+
+let currentArchMode = 'all'; // Global variable to track the mode
+
+// 1. THIS MAKES THE BUTTONS CLICKABLE (Switches the UI)
+function arch_switchFilter(mode, btn) {
+    currentArchMode = mode;
+
+    // A. Update Button Colors
+    const parent = btn.parentElement;
+    parent.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    // B. Show/Hide the correct input boxes
+    document.getElementById('arch-year-box').style.display = (mode === 'yearly') ? 'block' : 'none';
+    document.getElementById('arch-month-box').style.display = (mode === 'monthly') ? 'block' : 'none';
+
+    // C. Refresh the table immediately when switching
+    filterArchiveTable();
+}
+
+// 2. THIS DOES THE FILTERING (The Logic Engine)
+function filterArchiveTable() {
+    const searchVal = document.getElementById("archiveSearch").value.toUpperCase();
+    const targetYear = document.getElementById("arch-year-input").value;   // e.g. "2024"
+    const targetMonth = document.getElementById("arch-month-input").value; // e.g. "2024-05"
+
+    const rows = document.querySelectorAll("#archiveTable tbody tr.archived-row");
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+        const text = row.innerText.toUpperCase();
+        const rowYear = row.getAttribute("data-year");   // From HTML
+        const rowMonth = row.getAttribute("data-month"); // From HTML
+
+        const matchesSearch = text.includes(searchVal);
+        let matchesTime = false;
+
+        // Determine if row matches the selected calendar mode
+        if (currentArchMode === 'all') {
+            matchesTime = true;
+        } else if (currentArchMode === 'yearly') {
+            matchesTime = (targetYear === "" || rowYear === targetYear);
+        } else if (currentArchMode === 'monthly') {
+            matchesTime = (targetMonth === "" || rowMonth === targetMonth);
+        }
+
+        // Show if BOTH search and calendar match
+        if (matchesSearch && matchesTime) {
+            row.style.display = "";
+            visibleCount++;
+        } else {
+            row.style.display = "none";
+        }
+    });
+
+    // Update the "Total Archive Records" card number
+    const countDisplay = document.getElementById("archiveCount");
+    if (countDisplay) countDisplay.innerText = visibleCount;
 }
 function toggleNotifModal() {
     const modal = document.getElementById('notifModal');
@@ -401,6 +504,32 @@ function reviewStudentQR(lrn) {
         .then(res => res.json())
         .then(data => {
             if (data.success) {
+                // --- UI UPDATE: REMOVE ROW FROM MODAL ---
+                const alertRows = document.querySelectorAll('#frequentManualModal tbody tr');
+                alertRows.forEach(row => {
+                    if (row.innerText.includes(lrn)) {
+                        row.remove();
+                    }
+                });
+
+                // --- UI UPDATE: DECREASE DASHBOARD CARD NUMBER ---
+                const cardCountEl = document.getElementById('frequentManualCount');
+                if (cardCountEl) {
+                    let currentCardCount = parseInt(cardCountEl.innerText);
+                    cardCountEl.innerText = Math.max(0, currentCardCount - 1);
+                }
+
+                // --- UI UPDATE: DECREASE BELL NOTIFICATION BADGE ---
+                const badge = document.querySelector('.notif-badge');
+                if (badge) {
+                    let currentNotifCount = parseInt(badge.innerText);
+                    if (currentNotifCount > 1) {
+                        badge.innerText = currentNotifCount - 1;
+                    } else {
+                        badge.remove(); // Hide red circle if it was the last alert
+                    }
+                }
+
                 // 2. Close the alert list modal
                 closeFrequentModal();
 
@@ -409,14 +538,13 @@ function reviewStudentQR(lrn) {
 
                 // 4. Find the student and pop up their QR CODE automatically
                 setTimeout(() => {
-                    const rows = document.querySelectorAll('#lguStudentTable tbody tr');
+                    // Find all tables to be safe
+                    const rows = document.querySelectorAll('.modern-table tbody tr');
                     rows.forEach(row => {
-                        // Check if this row belongs to the student
                         if (row.innerText.includes(lrn)) {
-                            // Find the QR icon button and click it
                             const qrBtn = row.querySelector('.icon-qr-trigger');
                             if (qrBtn) {
-                                qrBtn.click(); // This opens your existing QR View Modal
+                                qrBtn.click(); // This opens your QR View Modal
                             }
                         }
                     });
@@ -440,7 +568,6 @@ function closeUpdateAlertModal() {
 
 
 function reviewForUpdate(lrn) {
-    
     fetch(`/SchoolDashboard/MarkAsPending?lrn=${lrn}`, {
         method: 'POST'
     })
@@ -449,29 +576,50 @@ function reviewForUpdate(lrn) {
             if (data.success) {
                 console.log("Notification cleared. Proceeding to update...");
 
+                // --- UI UPDATE: REMOVE ROW FROM MODAL ---
+                const row = document.getElementById(`row-${lrn}`);
+                if (row) row.remove();
+
+                // --- UI UPDATE: DECREASE DASHBOARD CARD NUMBER ---
+                // Ensure your HTML card has id="reviewPeriodCount"
+                const cardCountEl = document.getElementById('reviewPeriodCount');
+                if (cardCountEl) {
+                    let currentCardCount = parseInt(cardCountEl.innerText);
+                    cardCountEl.innerText = Math.max(0, currentCardCount - 1);
+                }
+
+                // --- UI UPDATE: DECREASE BELL NOTIFICATION BADGE ---
+                const badge = document.querySelector('.notif-badge');
+                if (badge) {
+                    let currentNotifCount = parseInt(badge.innerText);
+                    if (currentNotifCount > 1) {
+                        badge.innerText = currentNotifCount - 1;
+                    } else {
+                        badge.remove(); // Remove red bubble if 0
+                    }
+                }
+
                 // A. Close the alert list modal
                 closeUpdateAlertModal();
 
                 // B. Smooth scroll to the Student Records section
                 window.location.hash = 'students';
 
-               
+                // C. Find the student and open the Edit Modal automatically
                 setTimeout(() => {
                     const rows = document.querySelectorAll('#lguStudentTable tbody tr');
                     rows.forEach(row => {
                         if (row.innerText.includes(lrn)) {
-                            // Find the button that contains the pen-to-square icon
                             const updateBtn = row.querySelector('.fa-pen-to-square')?.parentElement;
-
                             if (updateBtn) {
-                                updateBtn.click(); // This opens your Update Student Modal
+                                updateBtn.click();
                             }
                         }
                     });
                 }, 600);
+
             } else {
                 console.error("Failed to clear notification.");
-                // Fallback: still try to open the modal if the status update fails
                 closeUpdateAlertModal();
                 window.location.hash = 'students';
             }
@@ -491,22 +639,46 @@ function closeAbsenceModal() {
 }
 
 function reviewAbsence(lrn) {
-    // 1. Clear alert from backend
+    // 1. Resolve alert in backend
     fetch(`/SchoolDashboard/ResolveAbsenceAlert?lrn=${lrn}`, { method: 'POST' })
-        .then(() => {
-            closeAbsenceModal();
-            // 2. Navigate to student list
-            window.location.hash = 'students';
-            // 3. Auto-open the profile so admin can choose to make them 'Inactive'
-            setTimeout(() => {
-                const rows = document.querySelectorAll('#lguStudentTable tbody tr');
-                rows.forEach(row => {
-                    if (row.innerText.includes(lrn)) {
-                        const infoBtn = row.querySelector('.btn-view-info');
-                        if (infoBtn) infoBtn.click();
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                // --- UI UPDATE: DECREASE DASHBOARD CARD NUMBER ---
+                const cardCountEl = document.getElementById('absenceReviewCount');
+                if (cardCountEl) {
+                    let currentCardCount = parseInt(cardCountEl.innerText);
+                    cardCountEl.innerText = Math.max(0, currentCardCount - 1);
+                }
+
+                // --- UI UPDATE: DECREASE BELL NOTIFICATION BADGE ---
+                const badge = document.querySelector('.notif-badge');
+                if (badge) {
+                    let currentNotifCount = parseInt(badge.innerText);
+                    if (currentNotifCount > 1) {
+                        badge.innerText = currentNotifCount - 1;
+                    } else {
+                        badge.remove(); // Remove red bubble if 0
                     }
-                });
-            }, 600);
+                }
+
+                // 2. Standard flow
+                closeAbsenceModal();
+
+                // 3. Navigate to student list
+                window.location.hash = 'students';
+
+                // 4. Auto-open the profile
+                setTimeout(() => {
+                    const rows = document.querySelectorAll('#lguStudentTable tbody tr');
+                    rows.forEach(row => {
+                        if (row.innerText.includes(lrn)) {
+                            const infoBtn = row.querySelector('.btn-view-info');
+                            if (infoBtn) infoBtn.click();
+                        }
+                    });
+                }, 600);
+            }
         });
 }
 function closeSuccessModal() {
@@ -651,7 +823,7 @@ function exportTransportReport() {
 
     // 2. Add a professional Header
     doc.setFontSize(18);
-    doc.setTextColor(0, 119, 182); // Your brand blue
+    doc.setTextColor(0, 119, 182); 
     doc.text("Libreng Sakay Student Transport Monitoring System", 14, 15);
 
     doc.setFontSize(12);
@@ -676,7 +848,7 @@ function exportTransportReport() {
         styles: { fontSize: 10, cellPadding: 4 },
         // EXCLUDE THE ACTION COLUMN (The 'View Details' button)
         didParseCell: function (data) {
-            // If the column header is "Action" or "Status", we can hide it or format it
+            
             if (data.column.index === 5) { // Assuming index 5 is the 'Action' column
                 data.cell.text = ""; // Don't print the button text
             }
@@ -686,4 +858,14 @@ function exportTransportReport() {
     // 5. Download the file
     doc.save(`STMS_Report_${new Date().getTime()}.pdf`);
 }
-
+function dismissAllNotifications() {
+    if (confirm("Mark all notifications as read?")) {
+        fetch('/LguDashboard/DismissAllNotifications', { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.reload(); // Refresh to clear the Bell Icon
+                }
+            });
+    }
+}

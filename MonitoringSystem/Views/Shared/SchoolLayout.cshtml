@@ -8,16 +8,242 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" />
     <link rel="stylesheet" href="~/css/_Layout.css" />
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .mobile-sidebar {
+            position: fixed;
+            top: 0;
+            left: -320px;
+            width: 300px;
+            height: 100vh;
+            background: #102a43;
+            z-index: 9999;
+            transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            padding: 0;
+            box-shadow: 15px 0 50px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+        }
+
+            .mobile-sidebar.active {
+                left: 0;
+            }
+
+        .sidebar-header {
+            padding: 30px 25px;
+            background: linear-gradient(135deg, #1e293b 0%, #102a43 100%);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .sidebar-links {
+            list-style: none;
+            padding: 20px 15px;
+            margin: 0;
+        }
+
+            .sidebar-links li {
+                margin-bottom: 8px;
+            }
+
+                .sidebar-links li a {
+                    display: flex;
+                    align-items: center;
+                    gap: 15px;
+                    color: rgba(255,255,255,0.7);
+                    text-decoration: none;
+                    padding: 14px 20px;
+                    font-weight: 600;
+                    font-size: 15px;
+                    border-radius: 15px;
+                    transition: 0.3s;
+                }
+
+                    .sidebar-links li a i {
+                        font-size: 18px;
+                        width: 25px;
+                        color: #00d4ff;
+                    }
+
+                    .sidebar-links li a:hover, .sidebar-links li a.active {
+                        background: rgba(0, 212, 255, 0.1);
+                        color: #00d4ff;
+                        transform: translateX(5px);
+                    }
+
+        .sidebar-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(16, 42, 67, 0.6);
+            backdrop-filter: blur(8px);
+            display: none;
+            z-index: 9000;
+            opacity: 0;
+            transition: 0.3s;
+        }
+
+            .sidebar-overlay.active {
+                display: block;
+                opacity: 1;
+            }
+
+        /* --- LOGOUT MODAL STYLES --- */
+        #logoutConfirmOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(16, 42, 67, 0.6);
+            backdrop-filter: blur(8px);
+            display: none; /* Hidden by default */
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            animation: modalFadeIn 0.3s ease-out;
+        }
+
+        /* Prevent cyan underline on Sign Out button */
+        .btn-logout-pro::after {
+            display: none !important;
+            content: none !important;
+        }
+
+        @@keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* ==========================================
+                   HEADER RESPONSIVENESS FIX
+                   ========================================== */
+        .top-nav {
+            height: 80px !important;
+            display: flex;
+            align-items: center;
+            transition: 0.3s;
+        }
+
+        .nav-container {
+            display: flex;
+            flex-direction: row !important;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 0 30px;
+        }
+
+        .mobile-burger {
+            display: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .nav-right-group {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-shrink: 0;
+        }
+
+        @@media (max-width: 1024px) {
+            .top-nav {
+                top: 0 !important;
+                width: 100% !important;
+                border-radius: 0 !important;
+                transform: none !important;
+                left: 0 !important;
+                height: 70px !important;
+            }
+
+            .desktop-nav {
+                display: none !important;
+            }
+
+            .mobile-burger {
+                display: block;
+            }
+
+            .brand span {
+                display: none;
+            }
+
+            .brand {
+                position: absolute;
+                left: 50%;
+                transform: translateX(-50%);
+            }
+
+                .brand img {
+                    height: 38px !important;
+                }
+
+            .nav-container {
+                padding: 0 20px !important;
+            }
+        }
+
+        .main-wrapper {
+            padding-top: 130px;
+        }
+
+        @@media (max-width: 1024px) {
+            .main-wrapper {
+                padding-top: 90px;
+            }
+        }
+    </style>
 </head>
 <body>
 
+    <!-- 1. SIDEBAR -->
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+    <div id="mobileSidebar" class="mobile-sidebar">
+        <div class="sidebar-header">
+            <div class="brand" style="display:flex; align-items:center; gap:10px;">
+                <img src="~/buslogo-removebg-preview.png" alt="logo" style="height:35px;">
+                <span style="font-weight:800; letter-spacing:1px;">SCHOOL MENU</span>
+            </div>
+            <i class="fa-solid fa-arrow-left" style="cursor:pointer; opacity:0.7;" onclick="toggleSidebar()"></i>
+        </div>
+        <ul class="sidebar-links">
+            <li><a href="#dashboard" onclick="toggleSidebar()"><i class="fa-solid fa-chart-pie"></i> Dashboard</a></li>
+            <li><a href="#students" onclick="toggleSidebar()"><i class="fa-solid fa-address-book"></i> Students</a></li>
+            <li><a href="#reports" onclick="toggleSidebar()"><i class="fa-solid fa-clock-rotate-left"></i> Activity</a></li>
+            <li><a href="#archive" onclick="toggleSidebar()"><i class="fa-solid fa-box-archive"></i> Archive</a></li>
+        </ul>
+    </div>
+
+    <!-- 2. TOP NAVIGATION -->
     <header class="top-nav">
         <div class="nav-container">
+
+            <div class="mobile-burger" onclick="toggleSidebar()">
+                <i class="fa-solid fa-bars-staggered"></i>
+            </div>
+
             <div class="brand">
                 <img src="~/buslogo-removebg-preview.png" alt="logo">
                 <span>STMS</span>
             </div>
-            <nav>
+
+            <nav class="desktop-nav">
                 <ul>
                     <li><a href="#dashboard" class="active">Dashboard</a></li>
                     <li><a href="#students">Students</a></li>
@@ -25,82 +251,105 @@
                     <li><a href="#archive">Archive</a></li>
                 </ul>
             </nav>
-            <div class="notif-wrapper" onclick="toggleNotifModal()" style="position:relative; cursor:pointer;">
-                <i class="fa-solid fa-bell" style="color:white; font-size:22px;"></i>
 
-                @{
-                    // 1. Count students needing Grade Level updates (1 year mark)
-                    var reviewCount = Model.Students.Count(s => s.NeedsUpdate);
-
-                    // 2. Count students needing QR replacements (5+ manual entries)
-                    var qrCount = Model.Students.Count(s => s.NeedsNewQR);
-
-                    // 3. Count students absent for 30+ days
-                    var absenceCount = Model.Students.Count(s => s.IsLongAbsence);
-
-                    // 4. Combine all for the total badge number
-                    var totalAlerts = reviewCount + qrCount + absenceCount;
-                }
-
-                @if (totalAlerts > 0)
-                {
-                    <!-- The badge now shows the sum of all three types of alerts -->
-                    <span class="notif-badge" style="position:absolute; top:-5px; right:-8px; background:#ef4444; color:white; font-size:10px; padding:2px 6px; border-radius:50px; border:2px solid #0077b6;">
-                        @totalAlerts
-                    </span>
-                }
-            </div>
-            <div class="profile-area" style="position:relative;">
-                <!-- THE ICON TRIGGER (Unique Function) -->
-                <div onclick="lgu_toggleProfile()" style="cursor:pointer;" class="lgu-user-trigger">
-                    <img class="profile-btn" src="~/logout-removebg-preview.png" alt="Profile">
+            <div class="nav-right-group">
+                <div class="notif-wrapper" onclick="toggleNotifModal()" style="position:relative; cursor:pointer;">
+                    <i class="fa-solid fa-bell" style="color:white; font-size:22px;"></i>
+                    @if (ViewBag.TotalAlerts != null && (int)ViewBag.TotalAlerts > 0)
+                    {
+                        <span class="notif-badge">@ViewBag.TotalAlerts</span>
+                    }
                 </div>
 
-                <!-- THE DROPDOWN MODAL (Unique ID) -->
-                <div class="user-dropdown-modal" id="lgu_profileBox">
-                    <div class="user-dropdown-header">
-                        <div class="u-drop-avatar"><i class="fa-solid fa-user-gear"></i></div>
-                        <div class="u-drop-info">
-                            <!-- Unique IDs for the text fields -->
-                            <strong id="lgu-prof-name">Loading...</strong>
-                            <span id="lgu-prof-role">ROLE</span>
-                        </div>
+                <div class="profile-area" style="position:relative;">
+                    <div onclick="lgu_toggleProfile()" style="cursor:pointer;" class="lgu-user-trigger">
+                        <img class="profile-btn" src="~/logout-removebg-preview.png" alt="Profile">
                     </div>
 
-                    <div class="user-dropdown-body">
-                        <div class="u-drop-item">
-                            <i class="fa-solid fa-at"></i>
-                            <div>
-                                <small>Username</small>
-                                <p id="lgu-prof-user">username</p>
+                    <div class="user-dropdown-modal" id="lgu_profileBox">
+                        <div class="user-dropdown-header">
+                            <div class="u-drop-avatar"><i class="fa-solid fa-user-gear"></i></div>
+                            <div class="u-drop-info">
+                                <strong id="lgu-prof-name">Loading...</strong>
+                                <span id="lgu-prof-role">ROLE</span>
                             </div>
                         </div>
-                        <div class="u-drop-item">
-                            <i class="fa-solid fa-envelope"></i>
-                            <div>
-                                <small>Email Address</small>
-                                <p id="lgu-prof-email">email@stms.gov.ph</p>
+                        <div class="user-dropdown-body">
+                            <div class="u-drop-item">
+                                <i class="fa-solid fa-at"></i>
+                                <div><small>Username</small><p id="lgu-prof-user">username</p></div>
+                            </div>
+                            <div class="u-drop-item">
+                                <i class="fa-solid fa-envelope"></i>
+                                <div><small>Email</small><p id="lgu-prof-email">email@stms.gov.ph</p></div>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="user-dropdown-footer">
-                        <a href="/Account/Login" class="btn-logout-pro">
-                            <i class="fa-solid fa-right-from-bracket"></i> Sign Out
-                        </a>
+                        <div class="user-dropdown-footer">
+                            <a href="javascript:void(0)" onclick="openLogoutConfirm()" class="btn-logout-pro">
+                                <i class="fa-solid fa-right-from-bracket"></i> Sign Out
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </header>
-    <div class="container">
-        @RenderBody()
+
+    <div class="main-wrapper">
+        <div class="container-fluid">
+            @RenderBody()
+        </div>
+    </div>
+
+    <!-- 3. LOGOUT CONFIRMATION MODAL (Outside Header to prevent freeze) -->
+    <div id="logoutConfirmOverlay">
+        <div class="modal-content system-alert-box" style="max-width: 320px !important; text-align: center; padding: 35px !important; border-radius: 30px !important; background: white;">
+            <div style="width: 70px; height: 70px; background: #fff1f2; color: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 30px;">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </div>
+            <h3 style="color: #102a43; font-weight: 800; margin-bottom: 10px;">Sign Out?</h3>
+            <p style="color: #64748b; font-size: 14px; line-height: 1.5; margin-bottom: 30px;">Are you sure you want to sign out?</p>
+
+            <div style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+                <button onclick="confirmLogout()" style="background: #ef4444; width: 100%; border-radius: 15px; padding: 15px; border: none; color: white; font-weight: 800; cursor: pointer;">Yes, Sign Out</button>
+                <button onclick="closeLogoutConfirm()" style="width: 100%; border-radius: 15px; padding: 15px; border: none; background: #f1f5f9; color: #64748b; font-weight: 700; cursor: pointer;">Cancel</button>
+            </div>
+        </div>
     </div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        function toggleSidebar() {
+            document.getElementById('mobileSidebar').classList.toggle('active');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+
+        function lgu_toggleProfile() {
+            const m = document.getElementById('lgu_profileBox');
+            if(m) m.style.display = (m.style.display === 'block') ? 'none' : 'block';
+        }
+
+        function openLogoutConfirm() {
+            // Hide the profile dropdown
+            document.getElementById('lgu_profileBox').style.display = 'none';
+            // Show modal
+            const logoutModal = document.getElementById('logoutConfirmOverlay');
+            logoutModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLogoutConfirm() {
+            document.getElementById('logoutConfirmOverlay').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        function confirmLogout() {
+            window.location.href = "/Account/Login";
+        }
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
-
