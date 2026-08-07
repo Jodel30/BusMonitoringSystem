@@ -24,38 +24,45 @@ namespace MonitoringSystem.Controllers
 
             foreach (var s in students)
             {
-                // 1. Calculate trip counts
+                // 1. Calculate LIVE trip counts
                 int tripCount = allActivities.Count(act => act.StudentID == s.StudentID);
                 s.WeeklyTripCount = tripCount;
-                
-                // 2. Business Logic for Low Usage (Triggered on Fridays)
-                if (s.Status == "Active" && !s.LowUsageAlertResolved)
+
+               
+                if (tripCount > 3)
                 {
-                    s.IsLowUsage = (tripCount <= 3);
-                    if (s.IsLowUsage)
+                    var activeLowUsageAlerts = _context.Notifications.Where(n =>
+                        n.StudentID == s.StudentID &&
+                        n.NotificationType == "Low Usage" &&
+                        !n.isRead).ToList();
+
+                    foreach (var alert in activeLowUsageAlerts)
                     {
-                        CreateNotificationIfNotExists(s.StudentID, "Low Usage");
+                        alert.isRead = true; 
                     }
                 }
+               
+                else if (today.DayOfWeek == DayOfWeek.Friday && s.Status == "Active" && !s.LowUsageAlertResolved)
+                {
+                    s.IsLowUsage = true;
+                    CreateNotificationIfNotExists(s.StudentID, "Low Usage");
+                }
 
-                // 3. Business Logic for Absence
-
+               
                 if (s.IsLongAbsence)
                 {
                     CreateNotificationIfNotExists(s.StudentID, "Long Absence");
-                    
                 }
 
-                // 4. Business Logic for Manual Scans (Needs New QR)
+              
                 if (s.NeedsNewQR)
                 {
                     CreateNotificationIfNotExists(s.StudentID, "Manual Entry Alert");
                 }
             }
-
             _context.SaveChanges();
 
-            // 5. Fetch unread notifications from Database
+            
             var lguNotifs = _context.Notifications
         .Where(n => !n.isRead && (n.NotificationType == "Low Usage" || n.NotificationType == "Long Absence"))
         .ToList();
@@ -131,15 +138,15 @@ namespace MonitoringSystem.Controllers
         [HttpPost]
         public IActionResult ResolveLowUsageAlert(string lrn)
         {
-            // 1. Find the student
+            //  Find the student
             var student = _context.Students.FirstOrDefault(s => s.StudentLRN == lrn);
 
             if (student != null)
             {
-                // 2. Set a flag so they don't trigger the "Low Usage" logic again immediately
+                // Set a flag so they don't trigger the "Low Usage" logic again immediately
                 student.LowUsageAlertResolved = true;
 
-                // 3. Find and mark the specific database notification as READ
+                // Find and mark the specific database notification as READ
                 var relatedNotifs = _context.Notifications.Where(n =>
                     n.StudentID == student.StudentID &&
                     n.NotificationType == "Low Usage" &&

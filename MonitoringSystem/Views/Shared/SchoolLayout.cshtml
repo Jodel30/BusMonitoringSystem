@@ -321,35 +321,83 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
-    <script>
-        function toggleSidebar() {
-            document.getElementById('mobileSidebar').classList.toggle('active');
-            document.getElementById('sidebarOverlay').classList.toggle('active');
+   <script>
+    
+    function toggleSidebar() {
+        document.getElementById('mobileSidebar').classList.toggle('active');
+        document.getElementById('sidebarOverlay').classList.toggle('active');
+    }
+
+   
+    function lgu_toggleProfile() {
+        const modal = document.getElementById('lgu_profileBox');
+        const notif = document.getElementById('notifModal');
+
+        if (notif) notif.style.display = 'none';
+        if (!modal) return;
+
+        
+        if (modal.style.display === 'block') {
+            modal.style.display = 'none';
+            return;
         }
 
-        function lgu_toggleProfile() {
-            const m = document.getElementById('lgu_profileBox');
-            if(m) m.style.display = (m.style.display === 'block') ? 'none' : 'block';
-        }
+       
+        modal.style.display = 'block';
 
-        function openLogoutConfirm() {
-            // Hide the profile dropdown
-            document.getElementById('lgu_profileBox').style.display = 'none';
-            // Show modal
-            const logoutModal = document.getElementById('logoutConfirmOverlay');
+        
+        fetch('/Account/GetMyProfile')
+            .then(res => res.json())
+            .then(data => {
+                console.log("Profile Data received:", data); 
+                if (data.success) {
+                   
+                    document.getElementById('lgu-prof-name').innerText = data.name;
+                    document.getElementById('lgu-prof-role').innerText = data.role;
+                    document.getElementById('lgu-prof-user').innerText = "@@" + data.username;
+                    
+                    
+                    const emailEl = document.getElementById('lgu-prof-email');
+                    if (emailEl) emailEl.innerText = data.contact || data.email || "N/A";
+                } else {
+                    // If server restarted, CurrentUser is null, user must log in again
+                    alert("Your session expired because the server restarted. Please log in again.");
+                    window.location.href = '/Account/Login';
+                }
+            })
+            .catch(err => {
+                console.error("Profile Fetch Error:", err);
+                document.getElementById('lgu-prof-name').innerText = "Error Loading";
+            });
+    }
+
+    // LOGOUT CONFIRMATION
+    function openLogoutConfirm() {
+        document.getElementById('lgu_profileBox').style.display = 'none';
+        const logoutModal = document.getElementById('logoutConfirmOverlay');
+        if (logoutModal) {
             logoutModal.style.display = 'flex';
             document.body.style.overflow = 'hidden';
         }
+    }
 
-        function closeLogoutConfirm() {
-            document.getElementById('logoutConfirmOverlay').style.display = 'none';
-            document.body.style.overflow = 'auto';
-        }
+    function closeLogoutConfirm() {
+        document.getElementById('logoutConfirmOverlay').style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
 
-        function confirmLogout() {
-            window.location.href = "/Account/Login";
+    function confirmLogout() {
+        window.location.href = "/Account/Login";
+    }
+
+    // CLOSE DROPDOWN IF CLICKED OUTSIDE
+    window.onclick = function (event) {
+        if (!event.target.closest('.lgu-user-trigger') && !event.target.closest('.user-dropdown-modal')) {
+            const dropdown = document.getElementById('lgu_profileBox');
+            if (dropdown) dropdown.style.display = 'none';
         }
-    </script>
+    }
+</script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

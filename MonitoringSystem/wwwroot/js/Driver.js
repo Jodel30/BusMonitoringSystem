@@ -59,7 +59,7 @@ function closeStartModal() {
     if (modal) modal.classList.remove('active');
 }
 
-// 3. The actual logic that talks to the Database
+// The actual logic that talks to the Database
 async function handleStart() {
     console.log("Initializing trip in database...");
 
@@ -172,15 +172,17 @@ function onScanSuccess(decodedText) {
     let lrn = decodedText.includes('LRN:') ? decodedText.split('LRN:')[1].split('|')[0] : decodedText;
     lrn = lrn.trim();
 
+    console.log("Extracted LRN:", lrn);
+
     // --- 2. CHECK CONNECTION ---
     if (navigator.onLine) {
-        // ONLINE: Perform the standard fetch
+        console.log("Processing Boarding: ONLINE");
         fetch(`/SchoolDashboard/GetStudentData?lrn=${encodeURIComponent(decodedText.trim())}`)
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    processBoarding(lrn, data); // Call common UI updater
-                    recordScanToBackend(lrn, currentTripId); // Standard save to SQL
+                    processBoarding(lrn, data);
+                    recordScanToBackend(lrn); // Standard save to SQL
                 } else {
                     showSystemAlert('error', 'Boarding Denied', data.message);
                     resetScanner();
@@ -189,55 +191,102 @@ function onScanSuccess(decodedText) {
                 showSystemAlert('error', 'Connection Error', 'Please check server connection.');
             });
     } else {
-        // OFFLINE: Look in Local Storage (The "Phone Memory")
+        console.log("Processing Boarding: OFFLINE");
+
         const localDb = JSON.parse(localStorage.getItem('stms_student_cache') || "[]");
-        const student = localDb.find(s => s.lrn === lrn);
+        const scannedText = lrn.toString().trim(); // This is "LS-2026-0108"
+
+        // THE FIX: Search by LRN OR by the QR System ID
+        const student = localDb.find(s =>
+            (s.lrn && s.lrn.toString() === scannedText) ||
+            (s.qr && s.qr.toString() === scannedText)
+        );
 
         if (student) {
-            // Student found in memory! 
-            processBoarding(lrn, student);
-            saveScanForLaterSync(lrn); // Save boarding event to sync later
-            showSystemAlert('success', 'Offline Boarding', 'Saved to device. Will sync when signal returns.');
+            console.log("Student found in cache:", student.name);
+            const mappedData = {
+                name: student.name,
+                photo: student.photo,
+                level: student.level,
+                id: student.id,
+                address: student.address
+            };
+            processBoarding(student.lrn, mappedData); // Use their real LRN for the sync
+            saveScanForLaterSync(student.lrn);
+            showSystemAlert('success', 'Offline Boarding', 'Verified via local cache.');
         } else {
-            showSystemAlert('error', 'Offline Error', 'Student not found in offline database.');
+            console.error("Search failed for:", scannedText);
+            showSystemAlert('error', 'Offline Error', 'Student ID not recognized offline.');
             resetScanner();
         }
     }
 }
 
-// --- HELPER: COMMON UI UPDATES (Works for both Online/Offline) ---
+// --- HELPER FUNCTION: This updates your screen (Name, Photo, Counter) ---
 function processBoarding(lrn, data) {
-    // 1. HIDE FROM MANUAL LIST
+    // 1. Hide from manual list
     const manualItem = document.querySelector(`.student-item[data-lrn="${lrn}"]`);
     if (manualItem) manualItem.style.display = 'none';
 
-    // 2. ADD TO ON-BOARD LIST
+    // 2. Add to on-board list (The list on your screen)
     addToOnBoardList(data);
 
-    // 3. UPDATE UI INFO
+    // 3. Update the Success Screen Info
     document.getElementById('scanned-name').innerText = data.name;
     document.getElementById('scanned-photo').src = data.photo || '/lib/default-avatar.png';
     document.getElementById('scanned-level').innerText = data.level;
     document.getElementById('scanned-id').innerText = "ID: " + (data.id || "N/A");
     document.getElementById('scanned-address').innerText = data.address || "No Address Provided";
 
-    // 4. SWITCH UI
+    // 4. Switch from Scanner UI to Success Screen
     document.getElementById('active-scanner-ui').style.display = 'none';
     document.getElementById('scan-success').style.display = 'block';
 
-    // 5. SYNC COUNTER
+    // 5. Update the "0" to "1" counter
     updateCounterUI();
 }
 
+
 // --- HELPER: QUEUE SCANS WHEN OFFLINE ---
+
 function saveScanForLaterSync(lrn) {
     let pending = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
+
+    // Ensure we use the REAL numeric ID from the database
+    const currentIdToSave = dbTripId;
+
     pending.push({
         lrn: lrn,
-        tripId: dbTripId,
-        time: new Date().toISOString() // Save actual boarding time
+        tripId: currentIdToSave,
+        time: new Date().toISOString()
     });
     localStorage.setItem('stms_pending_scans', JSON.stringify(pending));
+    console.log("Record queued for Trip ID:", currentIdToSave);
+}
+
+// 2. IMPROVED: Sync listener with status check
+window.addEventListener('online', () => {
+    syncNow();
+});
+
+async function syncNow() {
+    const pendingScans = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
+    if (pendingScans.length === 0) return;
+
+    console.log("Internet detected. Pushing records...");
+
+    const response = await fetch('/DriverDashboard/SyncOfflineScans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(pendingScans)
+    });
+
+    const result = await response.json();
+    if (result.success) {
+        localStorage.setItem('stms_pending_scans', "[]"); // Clear memory
+        showSystemAlert('success', 'Database Synced', `Recorded ${result.count} students.`);
+        updateCounterUI(); // Refresh the counter on screen
+    }
 }
 
 function updateCounterUI() {
@@ -624,4 +673,69 @@ window.addEventListener('click', function (e) {
     }
 }); 
 
+let isSyncInProgress = false;
+
+window.addEventListener('online', async () => {
+    if (isSyncInProgress) return;
+
+    // 1. Grab the data
+    const pendingScans = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
+    if (pendingScans.length === 0) return;
+
+    isSyncInProgress = true;
+    console.log("Internet Restored. Starting atomic sync...");
+
+    // 2. THE MASTER FIX: Clear the memory IMMEDIATELY
+    // This ensures that the 2nd and 3rd 'online' triggers see an empty list
+    localStorage.setItem('stms_pending_scans', "[]");
+
+    try {
+        const response = await fetch('/DriverDashboard/SyncOfflineScans', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(pendingScans)
+        });
+
+        const result = await response.json();
+
+        if (result.success) {
+            console.log("Sync successful. Records added:", result.count);
+            if (result.count > 0) {
+                showSystemAlert('success', 'Sync Complete', `Successfully uploaded ${result.count} records.`);
+                updateCounterUI();
+            }
+        } else {
+            // If the server rejected it, put the data back so we can try again
+            localStorage.setItem('stms_pending_scans', JSON.stringify(pendingScans));
+            console.error("Server rejected sync:", result.message);
+        }
+    } catch (err) {
+        // If the network dropped again, put the data back
+        localStorage.setItem('stms_pending_scans', JSON.stringify(pendingScans));
+        console.error("Network error during sync:", err);
+    } finally {
+        isSyncInProgress = false;
+    }
+});
+
+function confirmSignOut() {
+    // 1. Hide the profile dropdown so it doesn't stay open behind the modal
+    const profileBox = document.getElementById('drv_profileBox');
+    if (profileBox) profileBox.style.display = 'none';
+
+    // 2. Show the confirmation modal
+    const modal = document.getElementById('logoutConfirmModal');
+    if (modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden'; // Stop scrolling
+    }
+}
+
+function closeLogoutModal() {
+    const modal = document.getElementById('logoutConfirmModal');
+    if (modal) {
+        modal.style.display = 'none';
+        document.body.style.overflow = 'auto'; // Resume scrolling
+    }
+}
 

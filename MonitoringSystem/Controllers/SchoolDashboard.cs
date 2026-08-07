@@ -22,7 +22,7 @@ namespace MonitoringSystem.Controllers
         {
             var students = _context.Students.ToList();
 
-            // --- 1. SYNC ALERTS TO DATABASE NOTIFICATIONS ---
+            //SYNC ALERTS TO DATABASE NOTIFICATIONS
             foreach (var s in students)
             {
                 // Alert: 1-Year Review
@@ -39,13 +39,13 @@ namespace MonitoringSystem.Controllers
             }
             _context.SaveChanges();
 
-            // --- 2. FETCH UNREAD NOTIFICATIONS FOR THE MODAL ---
+            //FETCH UNREAD NOTIFICATIONS FOR THE MODAL ---
             var dbNotifs = _context.Notifications
                 .Where(n => !n.isRead)
                 .OrderByDescending(n => n.Date)
                 .ToList();
 
-            // --- 3. PREPARE VIEWMODEL ---
+            //PREPARE VIEWMODEL ---
             var viewModel = new SchoolAdminViewModel
             {
                 Students = students.OrderByDescending(s => s.StudentID).ToList(),
@@ -160,28 +160,28 @@ namespace MonitoringSystem.Controllers
                 string input = lrn.Trim();
                 Student student = null;
 
-                // 1. CHECK IF THE SCANNED TEXT IS A QR CODE VALUE (LS-2026-XXXX)
+                // CHECK IF THE SCANNED TEXT IS A QR CODE VALUE (LS-2026-XXXX)
                 var qrPass = _context.QRCodes.FirstOrDefault(q => q.QRCodeValue == input);
 
                 if (qrPass != null)
                 {
-                    // If found in QR table, find the student linked to that QR ID
+                   
                     student = _context.Students.FirstOrDefault(s => s.QRCodeID == qrPass.QRCodeID);
                 }
                 else
                 {
-                    // 2. FALLBACK: Search by LRN or School ID (if the driver typed it manually)
+                    // Manual Check
                     student = _context.Students.FirstOrDefault(s => s.StudentLRN == input || s.StudentSchoolID.ToString() == input);
                 }
 
-                // 3. VALIDATION
+                // VALIDATION
                 if (student == null)
                     return Json(new { success = false, message = "Student not found in registry." });
 
                 if (student.Status == "Inactive")
                     return Json(new { success = false, message = "Access Denied: Student is Inactive/Archived." });
 
-                // 4. FETCH HISTORY
+                // FETCH HISTORY
                 var history = _context.TransportActivities.Where(h => h.StudentID == student.StudentID).ToList();
 
                 var formattedHistory = history.Select(h => new {
@@ -215,32 +215,43 @@ namespace MonitoringSystem.Controllers
         [HttpGet]
         public IActionResult GetTripManifest(int tripId)
         {
-            var scans = _context.TransportActivities.Where(s => s.TripID == tripId).ToList();
-            var manifest = scans.Select(scan => {
-                var student = _context.Students.FirstOrDefault(s => s.StudentID == scan.StudentID);
-                string normalTime = DateTime.Today.Add(scan.Time).ToString("hh:mm tt");
-                return new
-                {
-                    name = student != null ? (student.FirstName + " " + student.LastName) : "Unknown",
-                    level = student?.GradeLevel ?? "N/A",
-                    section = student?.Section ?? "N/A",
-                    address = student?.Address ?? "N/A",
-                    time = normalTime,
-                    status = scan.EntryMethod ?? "QR"
-                };
-            }).ToList();
+            // Fetch all raw scan records for this trip
+            var allScans = _context.TransportActivities.Where(s => s.TripID == tripId).ToList();
+
+            // Group by StudentID so each student only appears once
+            var manifest = allScans
+                .GroupBy(s => s.StudentID)
+                .Select(group => {
+                    // Take the first scan found for this student
+                    var scan = group.First();
+                    var student = _context.Students.FirstOrDefault(s => s.StudentID == group.Key);
+
+                    // Format time to 12-hour AM/PM
+                    string normalTime = DateTime.Today.Add(scan.Time).ToString("hh:mm tt");
+
+                    return new
+                    {
+                        name = student != null ? (student.FirstName + " " + student.LastName) : "Unknown",
+                        level = student?.GradeLevel ?? "N/A",
+                        section = student?.Section ?? "N/A",
+                        address = student?.Address ?? "N/A",
+                        time = normalTime,
+                        status = scan.EntryMethod ?? "QR"
+                    };
+                }).ToList();
+
             return Json(new { success = true, students = manifest });
         }
 
         [HttpPost]
         public IActionResult UpdateStudent(int id, string status, string firstName, string middleName, string lastName, string gradeLevel, string section, string contact)
         {
-            // 1. Find the student using the Primary Key
+            //Find the student using the Primary Key
             var student = _context.Students.FirstOrDefault(s => s.StudentID == id);
 
             if (student != null)
             {
-                // 2. Update basic information
+                //Update basic information
                 student.FirstName = firstName;
                 student.MiddleName = middleName;
                 student.LastName = lastName;
@@ -251,13 +262,11 @@ namespace MonitoringSystem.Controllers
             
                 if (status == "Inactive" && student.Status != "Inactive")
                 {
-                    // We set the date to NOW so they appear in the current Month/Year filter
                     student.DateRegistered = DateTime.Now;
                 }
                 
                 else if (status == "Active" && student.Status == "Inactive")
                 {
-                    // Optional: Reset the date to today to show they were recently reactivated
                     student.DateRegistered = DateTime.Now;
                 }
 
@@ -301,18 +310,18 @@ namespace MonitoringSystem.Controllers
         [HttpPost]
         public IActionResult ResolveManualAlert(string lrn)
         {
-            // 1. Find the student
+            // Find the student
             var student = _context.Students.FirstOrDefault(s => s.StudentLRN == lrn);
 
             if (student != null)
             {
-                // 2. THE FIX: Find any unread "ID Replacement" notifications for this student
+                // Find any unread "ID Replacement" notifications for this student
                 var relatedNotifs = _context.Notifications.Where(n =>
                     n.StudentID == student.StudentID &&
                     n.NotificationType == "ID Replacement Suggested" &&
                     !n.isRead).ToList();
 
-                // 3. Mark them as read so they disappear from the Bell and the List
+                //Mark them as read so they disappear from the Bell and the List
                 foreach (var notif in relatedNotifs)
                 {
                     notif.isRead = true;
@@ -332,7 +341,7 @@ namespace MonitoringSystem.Controllers
             var student = _context.Students.FirstOrDefault(s => s.StudentLRN == lrn);
             if (student != null)
             {
-                // 1. Find and mark the notification as read in the DB
+                //Find and mark the notification as read in the DB
                 var relatedNotifs = _context.Notifications.Where(n =>
                     n.StudentID == student.StudentID &&
                     n.NotificationType == "Absence Review Required" &&
@@ -340,7 +349,7 @@ namespace MonitoringSystem.Controllers
 
                 foreach (var n in relatedNotifs) n.isRead = true;
 
-                // 2. We can update a field if we want to stop the student from being counted again
+                //We can update a field if we want to stop the student from being counted again
                 // student.IsLongAbsenceResolved = true;
 
                 _context.SaveChanges();
@@ -362,7 +371,7 @@ namespace MonitoringSystem.Controllers
 
                 foreach (var n in notifs) n.isRead = true;
 
-                // 2. Set the student review status so they don't trigger the alert again today
+                //Set the student review status so they don't trigger the alert again today
                 student.ReviewStatus = "Pending Update";
 
                 _context.SaveChanges();

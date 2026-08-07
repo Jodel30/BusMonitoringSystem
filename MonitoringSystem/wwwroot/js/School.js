@@ -45,7 +45,6 @@ function viewQRCode(base64Data, studentName) {
     const qrImg = document.getElementById('fullSizeQR');
     qrImg.src = "data:image/png;base64," + base64Data;
 
-    // Set the name in the modal so the admin knows whose QR it is
     const nameEl = document.getElementById('qr-modal-name');
     if (nameEl) nameEl.innerText = studentName;
 
@@ -257,7 +256,6 @@ function sch_handleReportToggle() {
 }
 
 function sch_runTripFilter() {
-    // Corrected IDs to match the HTML sch- prefix
     const dailyBox = document.getElementById('sch-rp-daily-box');
     const dateInput = document.getElementById('sch-rp-date-input');
     const monthInput = document.getElementById('sch-rp-month-input');
@@ -266,7 +264,7 @@ function sch_runTripFilter() {
     const dateVal = dateInput.value;
     const monthVal = monthInput.value;
 
-    // 1. Validation
+    
     if (isDaily && !dateVal) {
         sch_showSystemAlert("Selection Required", "Please select a date.");
         return false;
@@ -279,18 +277,26 @@ function sch_runTripFilter() {
     let filterText = "";
     if (isDaily) {
         const d = new Date(dateVal);
-        filterText = (d.getMonth() + 1) + "/" + d.getDate() + "/" + d.getFullYear();
+        
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        filterText = mm + "/" + dd + "/" + yyyy; 
     } else {
         const d = new Date(monthVal + "-01");
-        filterText = (d.getMonth() + 1) + "/" + d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        filterText = mm + "/" + yyyy; 
     }
 
-    // 2. Loop through table (Matches your table ID if it exists, or use class)
+    
     const rows = document.querySelectorAll('.report-results tbody tr');
     let found = 0;
 
     rows.forEach(row => {
-        const dateCell = row.cells[1].innerText; // Assuming Date is the 2nd column
+        
+        const dateCell = row.cells[2].innerText.trim();
+
         if (dateCell.includes(filterText)) {
             row.style.display = "";
             found++;
@@ -301,13 +307,13 @@ function sch_runTripFilter() {
 
     if (found === 0) {
         sch_showSystemAlert("No Data Found", `No recorded trips for ${filterText}.`);
+        // Reset table visibility so user isn't stuck with an empty screen
         rows.forEach(r => r.style.display = "");
         return false;
     }
 
     return true;
 }
-
 /* --- THE ALERT MODAL HELPER --- */
 function sch_showSystemAlert(title, message) {
     const modal = document.getElementById('schAlertOverlay');
@@ -772,49 +778,21 @@ function checkAddress(select) {
     } else {
         otherWrapper.style.display = 'none';
         otherInput.required = false;
-        otherInput.value = ""; // Clear input if they change their mind
+        otherInput.value = "";
     }
 }
 
 /* --- LGU DASHBOARD UNIQUE PROFILE LOGIC --- */
-function lgu_toggleProfile() {
-    const lguBox = document.getElementById('lgu_profileBox');
-    const notif = document.getElementById('notifModal');
 
-    // Close notifications if they are open
-    if (notif) notif.style.display = 'none';
+window.onclick = function (event) {
+    if (!event.target.matches('.profile-btn') && !event.target.closest('.user-dropdown-modal')) {
+        const adminModal = document.getElementById('userModal');
+        const schoolModal = document.getElementById('lgu_profileBox');
 
-    if (lguBox.style.display === 'block') {
-        lguBox.style.display = 'none';
-    } else {
-        // Fetch data from the Controller
-        fetch('/Account/GetMyProfile')
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    // Update the unique LGU fields
-                    document.getElementById('lgu-prof-name').innerText = data.name;
-                    document.getElementById('lgu-prof-role').innerText = data.role;
-                    document.getElementById('lgu-prof-user').innerText = "@" + data.username;
-                    document.getElementById('lgu-prof-email').innerText = data.email;
-
-                    lguBox.style.display = 'block';
-                }
-            });
+        if (adminModal && adminModal.style.display === 'block') adminModal.style.display = 'none';
+        if (schoolModal && schoolModal.style.display === 'block') schoolModal.style.display = 'none';
     }
 }
-
-// Global click listener to close the LGU modal if clicking outside
-window.addEventListener('click', function (e) {
-    const lguBox = document.getElementById('lgu_profileBox');
-    const trigger = document.querySelector('.lgu-user-trigger');
-
-    if (lguBox && trigger) {
-        if (!trigger.contains(e.target) && !lguBox.contains(e.target)) {
-            lguBox.style.display = 'none';
-        }
-    }
-});
 
 function exportTransportReport() {
     // 1. Initialize jsPDF (Landscape orientation)
@@ -830,8 +808,7 @@ function exportTransportReport() {
     doc.setTextColor(100);
     doc.text(`Official Transport Activity Log - ${new Date().toLocaleDateString()}`, 14, 22);
 
-    // 3. Get the table data
-    // We target your modern-table class
+    
     const table = document.querySelector('.report-results table');
 
     if (!table || table.rows.length <= 1) {
@@ -839,18 +816,18 @@ function exportTransportReport() {
         return;
     }
 
-    // 4. Use AutoTable to build the PDF
+   
     doc.autoTable({
         html: table,
-        startY: 30, // Start after the header text
-        theme: 'striped', // Clean, professional look
-        headStyles: { fillColor: [16, 42, 67] }, // Dark Navy header
+        startY: 30, 
+        theme: 'striped', 
+        headStyles: { fillColor: [16, 42, 67] }, 
         styles: { fontSize: 10, cellPadding: 4 },
-        // EXCLUDE THE ACTION COLUMN (The 'View Details' button)
+        
         didParseCell: function (data) {
             
-            if (data.column.index === 5) { // Assuming index 5 is the 'Action' column
-                data.cell.text = ""; // Don't print the button text
+            if (data.column.index === 5) { 
+                data.cell.text = "";
             }
         }
     });

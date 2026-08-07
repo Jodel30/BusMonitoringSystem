@@ -26,7 +26,7 @@ namespace MonitoringSystem.Controllers
             return View(viewModel);
         }
 
-        // 1. INITIALIZE TRIP: Creates the record in SQL immediately
+        // INITIALIZE TRIP: Creates the record in SQL immediately
         [HttpPost]
         public IActionResult InitializeTrip([FromBody] Trip data)
         {
@@ -55,7 +55,7 @@ namespace MonitoringSystem.Controllers
             }
         }
 
-        // 2. RECORD SCAN: Links a Student to the specific Trip
+        // RECORD SCAN: Links a Student to the specific Trip
         [HttpPost]
         public IActionResult RecordScan(string lrn, int tripId, bool isManual = false, string reason = "")
         {
@@ -66,7 +66,7 @@ namespace MonitoringSystem.Controllers
 
                 string cleanLrn = lrn.Trim();
 
-                // Only decrypt if it's a QR scan (not manual)
+                // Only decrypt if it's a QR scan 
                 if (!isManual)
                 {
                     try
@@ -131,8 +131,14 @@ namespace MonitoringSystem.Controllers
 
             if (existingTrip != null)
             {
-                // FORCE THE SERVER TO COUNT THE MANIFEST
-                int finalCount = _context.TransportActivities.Count(a => a.TripID == data.TripID);
+                // --- THE MASTER FIX ---
+                // Instead of counting every row, we count how many UNIQUE StudentIDs are in this trip.
+                // This ensures that if a student has 3 duplicate logs, they only count as 1.
+                int finalCount = _context.TransportActivities
+                    .Where(a => a.TripID == data.TripID)
+                    .Select(a => a.StudentID)
+                    .Distinct()
+                    .Count();
 
                 existingTrip.TotalBoarded = finalCount;
                 existingTrip.EndTime = DateTime.Now.ToString("hh:mm tt");
@@ -149,7 +155,7 @@ namespace MonitoringSystem.Controllers
             return Json(new { success = false, message = "Trip not found." });
         }
 
-        // 1. GET THE "PHONEBOOK" (Run this when the driver starts their shift)
+        // GET THE PHONEBOOK
         [HttpGet]
         public IActionResult GetOfflineDatabase()
         {
@@ -161,40 +167,78 @@ namespace MonitoringSystem.Controllers
                     level = s.GradeLevel,
                     photo = s.PhotoPath,
                     id = s.StudentSchoolID,
-                    address = s.Address
+                    address = s.Address,
+                    
+                    qr = _context.QRCodes.Where(q => q.QRCodeID == s.QRCodeID).Select(q => q.QRCodeValue).FirstOrDefault()
                 }).ToList();
 
             return Json(students);
         }
 
-        // 2.  (Run this when the signal returns)
+        // (Run this when the signal returns)
         [HttpPost]
         public IActionResult SyncOfflineScans([FromBody] List<OfflineScanModel> scans)
         {
-            if (scans == null || scans.Count == 0) return Json(new { success = false });
-
-            foreach (var item in scans)
+            try
             {
-                var student = _context.Students.FirstOrDefault(s => s.StudentLRN == item.Lrn);
-                if (student != null)
+                if (scans == null || scans.Count == 0)
+                    return Json(new { success = false, message = "No scan data found." });
+
+                int count = 0;
+                foreach (var item in scans)
                 {
-                    _context.TransportActivities.Add(new TransportActivity
+                    
+                    string cleanInput = item.lrn.Trim();
+                    var student = _context.Students.FirstOrDefault(s => s.StudentLRN == cleanInput)
+                       ?? _context.Students.FirstOrDefault(s => _context.QRCodes.Any(q => q.QRCodeValue == cleanInput && q.QRCodeID == s.QRCodeID));
+
+                    if (student != null)
                     {
-                        StudentID = student.StudentID,
-                        TripID = item.TripId,
-                        EntryMethod = "Offline-QR",
-                        Time = DateTime.Parse(item.Time).TimeOfDay // Uses original boarding time!
-                    });
+                       
+                        bool alreadyBoarded = _context.TransportActivities.Any(a =>
+                            a.StudentID == student.StudentID &&
+                            a.TripID == item.tripId);
+
+                        if (!alreadyBoarded)
+                        {
+                            // 2. Parse Time
+                            DateTime boardingDateTime;
+                            if (!DateTime.TryParse(item.time, out boardingDateTime))
+                            {
+                                boardingDateTime = DateTime.Now;
+                            }
+
+                            // 3. Create Activity only if NOT already boarded
+                            var newActivity = new TransportActivity
+                            {
+                                StudentID = student.StudentID,
+                                TripID = item.tripId,
+                                EntryMethod = "Offline-QR",
+                                Time = boardingDateTime.TimeOfDay,
+                                ManualCheckInReason = "N/A"
+                            };
+
+                            _context.TransportActivities.Add(newActivity);
+                            count++;
+                        }
+                    }
                 }
+
+                // 4. Save all unique records
+                _context.SaveChanges();
+
+                return Json(new { success = true, count = count, message = "Database synced." });
             }
-            _context.SaveChanges();
-            return Json(new { success = true, message = $"{scans.Count} records synced." });
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = "C# Error: " + ex.Message });
+            }
         }
         public class OfflineScanModel
         {
-            public string Lrn { get; set; }
-            public int TripId { get; set; }
-            public string Time { get; set; }
+            public string lrn { get; set; }
+            public int tripId { get; set; }
+            public string time { get; set; }
         }
     }
 }

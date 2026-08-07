@@ -1,6 +1,4 @@
-﻿/* ==========================================
-   1. NAVIGATION & GENERAL UI
-   ========================================== */
+﻿/*NAVIGATION & GENERAL UI */
 const navLinks = document.querySelectorAll(".top-nav a");
 navLinks.forEach(link => {
     link.addEventListener("click", function () {
@@ -9,9 +7,7 @@ navLinks.forEach(link => {
     });
 });
 
-/* ==========================================
-   2. ACCOUNT / USER MANAGEMENT
-   ========================================== */
+/* USER MANAGEMENT*/
 function openAccountModal() {
     document.getElementById('accountModalOverlay').classList.add('active');
     document.body.style.overflow = 'hidden';
@@ -25,7 +21,7 @@ function closeAccountModal() {
 function closeAccountModalOutside(e) {
     if (e.target.id === "accountModalOverlay") closeAccountModal();
 }
-/* --- FIX: Matches the name called by the button --- */
+
 function openAccountUpdateModal(username, password , isActive) {
     // 1. Fill the hidden field and the visible input
     document.getElementById('upd-original-username').value = username;
@@ -75,11 +71,9 @@ function updateRoleFields() {
     }
 }
 
-let currentStudentLogs = []; // Stores logs of the currently opened student for filtering
+let currentStudentLogs = [];
 
-/* ==========================================
-   STUDENT REGISTRY MODULE (WITH ALERTS)
-   ========================================== */
+/*STUDENT REGISTRY MODULE (WITH ALERTS)*/
 
 function toggleStudentReports() {
     const container = document.getElementById('stu-filter-area');
@@ -118,27 +112,38 @@ function toggleStudentReports() {
     }
 }
 
-// THE FILTER LOGIC (Returns the count of matches)
+// THE FILTER LOGIC 
 function applyStudentTableFilters() {
-    const addrEl = document.getElementById('stu-addr-filter');
-    const gradeEl = document.getElementById('stu-grade-filter');
+   
+    const addrEl = document.getElementById('stu-filter-address');
+    const gradeEl = document.getElementById('stu-filter-grade');
 
-    // Check if elements exist to prevent errors
-    if (!addrEl || !gradeEl) return 0;
+   
+    if (!addrEl || !gradeEl) {
+        console.error("Filter elements not found! Check your HTML IDs.");
+        return 0;
+    }
 
     const selectedAddr = addrEl.value.toUpperCase();
     const selectedGrade = gradeEl.value.toUpperCase();
+
+    
     const rows = document.querySelectorAll("#lguStudentTable tbody tr");
     let matchCount = 0;
 
     rows.forEach(row => {
-        // Assuming Grade/Section is Index 2 and Address is Index 3
-        const rowGradeText = row.cells[2].innerText.toUpperCase();
-        const rowAddrText = row.cells[3].innerText.toUpperCase();
+        
+        if (row.cells.length < 4) return;
 
+       
+        const rowGradeText = row.cells[2].innerText.toUpperCase().trim();
+        const rowAddrText = row.cells[3].innerText.toUpperCase().trim();
+
+       
         const matchesGrade = (selectedGrade === "ALL" || rowGradeText.includes(selectedGrade));
         const matchesAddr = (selectedAddr === "ALL" || rowAddrText.includes(selectedAddr));
 
+       
         if (matchesGrade && matchesAddr) {
             row.style.display = "";
             matchCount++;
@@ -207,7 +212,7 @@ function viewStudentInfo(photo, name, lrn, grade, section, address, parent, cont
     document.body.style.overflow = 'hidden';
 
     // 4. FETCH DATA
-    // Fix: Added encodeURIComponent to handle spaces/symbols in LRN
+   
     fetch(`/SchoolDashboard/GetStudentData?lrn=${encodeURIComponent(lrn)}`)
         .then(response => {
             if (!response.ok) throw new Error("Server Error: " + response.status);
@@ -326,9 +331,7 @@ function closeInfoView() {
     document.body.style.overflow = 'auto';
 }
 
-/* ==========================================
-   4. TRANSPORT ACTIVITY (REPORTS) MODULE
-   ========================================== */
+/*4. TRANSPORT ACTIVITY (REPORTS) MODULE*/
 function showAdminAlert(title, message, isError = true) {
     const modal = document.getElementById('adminAlertOverlay');
     const iconBox = document.getElementById('admin-alert-icon-box');
@@ -380,41 +383,51 @@ function rp_handleMainToggle() {
 }
 
 function runTripFilter() {
-    // A. Check which mode is active (Daily or Monthly)
+    
     const isDaily = document.getElementById('rp-daily-box').style.display !== 'none';
-    const dateVal = document.getElementById('rp-date-input').value; // YYYY-MM-DD
-    const monthVal = document.getElementById('rp-month-input').value; // YYYY-MM
+    const dateInput = document.getElementById('rp-date-input');
+    const monthInput = document.getElementById('rp-month-input');
 
-    if (isDaily && !dateVal) {
+    if (isDaily && !dateInput.value) {
         showAdminAlert("Missing Date", "Please select a specific day to generate the report.");
         return false;
     }
-    if (!isDaily && !monthVal) {
+    if (!isDaily && !monthInput.value) {
         showAdminAlert("Missing Month", "Please select a month to view the summary.");
         return false;
     }
 
     let filterText = "";
 
-    // B. Convert input format to match table date format (e.g. 6/16/2026)
+   
     if (isDaily) {
-        const d = new Date(dateVal);
-        filterText = (d.getMonth() + 1) + "/" + d.getDate() + "/" + d.getFullYear();
+        const d = new Date(dateInput.value);
+       
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        filterText = mm + "/" + dd + "/" + yyyy;
     } else {
-        const d = new Date(monthVal + "-01");
-        // For monthly, we just want to match "Month/Year" (e.g. "6/2026")
-        filterText = (d.getMonth() + 1) + "/" + d.getFullYear();
+        const d = new Date(monthInput.value + "-01");
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+       
+        filterText = mm + "/" + yyyy;
     }
 
-    console.log("Filtering Trips for: " + filterText);
+    console.log("Filtering LGU Trips for: " + filterText);
 
     // C. Loop through the rows in the Transport Activity table
-    // We target the rows inside the .report-results container
     const rows = document.querySelectorAll('.report-results tbody tr');
     let foundCount = 0;
 
     rows.forEach(row => {
-        const dateCell = row.cells[2].innerText; // Index 2 is the 'DATE' column
+        // Skip the "No records" row if it exists
+        if (row.cells.length < 3) return;
+
+        // Index 2 is the 'DATE' column
+        const dateCell = row.cells[2].innerText.trim();
+
         if (dateCell.includes(filterText)) {
             row.style.display = ""; // Show
             foundCount++;
@@ -425,13 +438,13 @@ function runTripFilter() {
 
     if (foundCount === 0) {
         showAdminAlert("No Data Found", `There are no transport logs recorded for ${filterText}.`);
-        rows.forEach(r => r.style.display = ""); // Show all again
+        // Reset table to show everything so it's not permanently empty
+        rows.forEach(r => r.style.display = "");
         return false;
     }
 
     return true;
 }
-
 /* --- SUB-TOGGLE: Daily vs Monthly --- */
 function lgu_switchReport(type, clickedBtn) {
     const dailyBox = document.getElementById('rp-daily-box');
@@ -515,13 +528,12 @@ function closeLowUsageModal() {
 
 function reviewLowUsage(lrn) {
     // 1. Resolve alert in backend
-    // NOTE: Ensure your controller also marks the Notification as 'isRead = true'
     fetch(`/LguDashboard/ResolveLowUsageAlert?lrn=${lrn}`, { method: 'POST' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                // --- THE UI FIX: REMOVE STUDENT FROM ALERT LIST ---
-                // Find the row in the Low Usage Modal and remove it
+                //  REMOVE STUDENT FROM ALERT LIST ---
+               
                 const alertRows = document.querySelectorAll('#lowUsageModal tbody tr');
                 alertRows.forEach(row => {
                     if (row.innerText.includes(lrn)) {
@@ -531,7 +543,7 @@ function reviewLowUsage(lrn) {
                     }
                 });
 
-                // --- THE UI FIX: DECREASE NOTIFICATION BADGE ---
+                // --- DECREASE NOTIFICATION BADGE ---
                 const badge = document.querySelector('.notif-badge');
                 if (badge) {
                     let currentCount = parseInt(badge.innerText);
@@ -656,57 +668,18 @@ window.addEventListener('scroll', () => {
     document.getElementById('sidebarOverlay').classList.toggle('active');
     }
 
-    // 2. PROFILE MODAL TOGGLE & DATA FETCH
-    function toggleUserModal() {
-        const modal = document.getElementById('userModal');
-    if (!modal) return;
+   
 
-    // A. If the modal is already open, just close it
-    if (modal.style.display === 'block') {
-        modal.style.display = 'none';
-    return;
-        }
+window.onclick = function (event) {
+    // 1. If clicking outside Admin Profile
+    if (!event.target.matches('.profile-btn') && !event.target.closest('.user-dropdown-modal')) {
+        const adminModal = document.getElementById('userModal');
+        const schoolModal = document.getElementById('lgu_profileBox');
 
-    // B. Close notification modal if it's open (Prevents overlapping)
-    const notifModal = document.getElementById('notifModal');
-    if (notifModal) notifModal.style.display = 'none';
-
-    // C. Show the modal immediately (User will see "Loading...")
-    modal.style.display = 'block';
-
-    // D. Fetch real data from the AccountController
-    fetch('/Account/GetMyProfile')
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-        // E. Map the C# JSON data to your HTML IDs
-        document.getElementById('my-prof-name').innerText = data.name;
-    document.getElementById('my-prof-role').innerText = data.role;
-    document.getElementById('my-prof-user').innerText = "@" + data.username;
-    document.getElementById('my-prof-contact').innerText = data.contact;
-                } else {
-        // If success is false (server restarted and static variable is wiped)
-        console.warn("User session lost. Redirecting to login.");
-    window.location.href = '/Account/Login';
-                }
-            })
-            .catch(err => {
-        console.error("Fetch Error:", err);
-    document.getElementById('my-prof-name').innerText = "Error Loading Data";
-            });
+        if (adminModal && adminModal.style.display === 'block') adminModal.style.display = 'none';
+        if (schoolModal && schoolModal.style.display === 'block') schoolModal.style.display = 'none';
     }
-
-    // 3. OPTIONAL: CLOSE DROPDOWN IF CLICKED OUTSIDE
-    window.onclick = function (event) {
-        if (!event.target.matches('.profile-btn') && !event.target.closest('.user-dropdown-modal')) {
-            const dropdown = document.getElementById('userModal');
-    if (dropdown && dropdown.style.display === 'block') {
-        dropdown.style.display = 'none';
-            }
-        }
-    }
-
-
+}
 function exportTransportReport() {
     // 1. Initialize jsPDF (Landscape orientation)
     const { jsPDF } = window.jspdf;

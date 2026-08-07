@@ -365,35 +365,80 @@
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 
-    <script>
-        function toggleSidebar() {
-            document.getElementById('mobileSidebar').classList.toggle('active');
-            document.getElementById('sidebarOverlay').classList.toggle('active');
+  <script>
+    
+    function toggleSidebar() {
+        document.getElementById('mobileSidebar').classList.toggle('active');
+        document.getElementById('sidebarOverlay').classList.toggle('active');
+    }
+
+    function toggleUserModal() {
+        const modal = document.getElementById('userModal');
+        if (!modal) return;
+
+        
+        if (modal.style.display === 'block') {
+            modal.style.display = 'none';
+            return;
         }
 
-        function toggleUserModal() {
-            const m = document.getElementById('userModal');
-            if(m) m.style.display = (m.style.display === 'block') ? 'none' : 'block';
-        }
+        const notifModal = document.getElementById('notifModal');
+        if (notifModal) notifModal.style.display = 'none';
 
-        function openLogoutConfirm() {
-            // Close the profile dropdown
-            document.getElementById('userModal').style.display = 'none';
-            // Show modal
-            const logoutModal = document.getElementById('logoutConfirmOverlay');
+       
+        modal.style.display = 'block';
+
+        
+        fetch('/Account/GetMyProfile')
+            .then(res => res.json())
+            .then(data => {
+                console.log("Profile Data received:", data); 
+
+                if (data.success) {
+                   
+                    document.getElementById('my-prof-name').innerText = data.name;
+                    document.getElementById('my-prof-role').innerText = data.role;
+                    document.getElementById('my-prof-user').innerText = "@@" + data.username;
+                    document.getElementById('my-prof-contact').innerText = data.contact || "N/A";
+                } else {
+                   
+                    alert("Your session expired because the server restarted. Please log in again.");
+                    window.location.href = '/Account/Login';
+                }
+            })
+            .catch(err => {
+                console.error("Profile Fetch Error:", err);
+                document.getElementById('my-prof-name').innerText = "Error Loading";
+            });
+    }
+
+    // LOGOUT CONFIRMATION
+    function openLogoutConfirm() {
+        document.getElementById('userModal').style.display = 'none';
+        const logoutModal = document.getElementById('logoutConfirmOverlay');
+        if (logoutModal) {
             logoutModal.style.display = 'flex';
             document.body.style.overflow = 'hidden';
         }
+    }
 
-        function closeLogoutConfirm() {
-            document.getElementById('logoutConfirmOverlay').style.display = 'none';
-            document.body.style.overflow = 'auto';
-        }
+    function closeLogoutConfirm() {
+        document.getElementById('logoutConfirmOverlay').style.display = 'none';
+        document.body.style.overflow = 'auto';
+    }
 
-        function confirmLogout() {
-            window.location.href = "/Account/Login";
+    function confirmLogout() {
+        window.location.href = "/Account/Login";
+    }
+
+    // CLOSE DROPDOWN IF CLICKED OUTSIDE
+    window.onclick = function (event) {
+        if (!event.target.closest('.user-icon-wrapper') && !event.target.closest('.user-dropdown-modal')) {
+            const dropdown = document.getElementById('userModal');
+            if (dropdown) dropdown.style.display = 'none';
         }
-    </script>
+    }
+</script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

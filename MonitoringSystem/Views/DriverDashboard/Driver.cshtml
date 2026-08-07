@@ -23,7 +23,7 @@ Layout = null;
                 <li onclick="switchSection('register')"><i class="fas fa-search"></i> Manual Check-in</li>
                 <li onclick="switchSection('onboard')"><i class="fas fa-users"></i> On-Board Students</li>
                 <li style="color: #ff4d4d; margin-top: 50px;">
-                    <a href="/Account/Login" title="Logout" style="color: #ff4d4d; margin-top: 50px; text-decoration: none;">
+                    <a href="javascript:void(0)" onclick="confirmSignOut()"  title="Logout" style="color: #ff4d4d; margin-top: 50px; text-decoration: none;">
                         <i class="fas fa-sign-out-alt"></i> Logout
                     </a>
                 </li>
@@ -69,7 +69,7 @@ Layout = null;
                 </div>
 
                 <div class="drv-drop-footer">
-                    <a href="/Account/Login" class="btn-logout-pro">
+                    <a href="javascript:void(0)" onclick="confirmSignOut()" class="btn-logout-pro">
                         <i class="fa-solid fa-right-from-bracket"></i> Log Out
                     </a>
                 </div>
@@ -291,7 +291,32 @@ Layout = null;
             </div>
         </div>
     </div>
+    <!-- LOGOUT CONFIRMATION MODAL -->
+    <div class="modal-overlay" id="logoutConfirmModal" style="display:none; position:fixed; inset:0; background:rgba(16, 42, 67, 0.6); backdrop-filter:blur(5px); z-index:9999; justify-content:center; align-items:center;">
+        <div class="system-alert-box" style="background:white; width:85%; max-width:320px; padding:30px; border-radius:25px; text-align:center; box-shadow:0 15px 40px rgba(0,0,0,0.2);">
 
+            <div style="width:65px; height:65px; background:#fee2e2; color:#ef4444; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px; font-size:28px;">
+                <i class="fa-solid fa-right-from-bracket"></i>
+            </div>
+
+            <h3 style="color:#102a43; margin:0 0 10px; font-weight:800; font-size:20px;">Sign Out?</h3>
+            <p style="color:#64748b; font-size:14px; line-height:1.5; margin-bottom:25px;">Are you sure you want to end your current session and exit?</p>
+
+            <div style="display:flex; flex-direction:column; gap:12px; width:100%;">
+                <!-- Logout Action -->
+                <button onclick="window.location.href='/Account/Login'"
+                        style="width:100%; padding:15px; border:none; border-radius:15px; background:#ef4444; color:white; font-weight:800; font-size:16px; cursor:pointer;">
+                    Yes, Sign Out
+                </button>
+
+                <!-- Cancel Action -->
+                <button onclick="closeLogoutModal()"
+                        style="width:100%; padding:15px; border:none; border-radius:15px; background:#f1f5f9; color:#64748b; font-weight:700; font-size:15px; cursor:pointer;">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
 
     <script src="~/js/Driver.js" asp-append-version="true"></script>
 </body>

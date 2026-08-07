@@ -29,7 +29,7 @@ namespace MonitoringSystem.Controllers
             SystemAccount user = null;
             bool usernameFound = false;
 
-            // 1. CHECK HARDCODED ACCOUNTS
+            // CHECK HARDCODED ACCOUNTS
             if (username == "Admin" || username == "BusAide" || username == "PNHS")
             {
                 usernameFound = true;
@@ -43,7 +43,7 @@ namespace MonitoringSystem.Controllers
             }
             else
             {
-                // 2. CHECK DYNAMIC ACCOUNTS FROM THE 'Users' TABLE
+                //  CHECK DYNAMIC ACCOUNTS FROM THE 'Users' TABLE
                 var dbAccount = _context.Users.FirstOrDefault(u => u.Username == username);
                 if (dbAccount != null)
                 {
@@ -55,10 +55,10 @@ namespace MonitoringSystem.Controllers
                 }
             }
 
-            // 3. IF LOGIN DATA IS CORRECT, CHECK STATUS
+            // IF LOGIN DATA IS CORRECT, CHECK STATUS
             if (user != null)
             {
-                // --- THE FIX: BLOCK INACTIVE USERS ---
+                // BLOCK INACTIVE USERS
                 if (!user.isActive)
                 {
                     ViewBag.Error = "Access Denied: Your account has been deactivated. Please contact the administrator.";
