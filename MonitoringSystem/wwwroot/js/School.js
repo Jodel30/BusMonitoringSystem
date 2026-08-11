@@ -794,46 +794,89 @@ window.onclick = function (event) {
     }
 }
 
-function exportTransportReport() {
-    // 1. Initialize jsPDF (Landscape orientation)
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF('l', 'mm', 'a4');
+async function exportShTransportReport() {
+    try {
+        // Initialize PDF
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('p', 'mm', 'a4');
 
-    // 2. Add a professional Header
-    doc.setFontSize(18);
-    doc.setTextColor(0, 119, 182); 
-    doc.text("Libreng Sakay Student Transport Monitoring System", 14, 15);
 
-    doc.setFontSize(12);
-    doc.setTextColor(100);
-    doc.text(`Official Transport Activity Log - ${new Date().toLocaleDateString()}`, 14, 22);
+        const dailyBox = document.getElementById('sch-rp-daily-box');
+        const isDaily = dailyBox && dailyBox.style.display !== 'none';
+        const selectedDate = document.getElementById('sch-rp-date-input').value;
 
-    
-    const table = document.querySelector('.report-results table');
+        // Header Styling
+        doc.setFontSize(18);
+        doc.setTextColor(0, 119, 182);
+        doc.text("Libreng Sakay Monitoring System", 14, 15);
+        doc.setFontSize(11);
+        doc.setTextColor(100);
+        doc.text(`Official Transport Report - Generated: ${new Date().toLocaleString()}`, 14, 22);
 
-    if (!table || table.rows.length <= 1) {
-        alert("No data found to export.");
-        return;
-    }
+        // Find the Summary Table
+        const table = document.querySelector('.report-results table');
+        const visibleRows = Array.from(table.querySelectorAll('tbody tr')).filter(tr => tr.style.display !== 'none');
 
-   
-    doc.autoTable({
-        html: table,
-        startY: 30, 
-        theme: 'striped', 
-        headStyles: { fillColor: [16, 42, 67] }, 
-        styles: { fontSize: 10, cellPadding: 4 },
-        
-        didParseCell: function (data) {
-            
-            if (data.column.index === 5) { 
-                data.cell.text = "";
+        if (visibleRows.length === 0) {
+            alert("No data visible to export. Please generate a report first.");
+            return;
+        }
+
+        //Draw the Summary Table
+        doc.autoTable({
+            html: table,
+            startY: 30,
+            theme: 'striped',
+            headStyles: { fillColor: [16, 42, 67] },
+            didParseCell: function (data) {
+                // Hide the "View Details" button column 
+                if (data.column.index === 6) data.cell.text = "";
+            }
+        });
+
+        //Fetch Student Manifests for every visible trip
+        if (isDaily && selectedDate) {
+            let currentY = doc.lastAutoTable.finalY + 15;
+
+            for (const row of visibleRows) {
+                const tripId = row.cells[0].innerText.trim();
+                const schedule = row.cells[1].innerText.trim();
+                const aideName = row.cells[3].innerText.trim();
+
+                const response = await fetch(`/SchoolDashboard/GetTripManifest?tripId=${tripId}`);
+                const data = await response.json();
+
+                if (data.success && data.students.length > 0) {
+                    // Check page space
+                    if (currentY > 240) { doc.addPage(); currentY = 20; }
+
+                    doc.setFontSize(12);
+                    doc.setTextColor(0);
+                    doc.setFont(undefined, 'bold');
+                    doc.text(`Trip ${tripId} (${schedule}) - Bus Aide: ${aideName}`, 14, currentY);
+                    currentY += 5;
+
+                    doc.autoTable({
+                        head: [['Student Name', 'Grade/Section', 'Home Address', 'Time', 'Entry Method']],
+                        body: data.students.map(s => [s.name, s.level + " - " + s.section, s.address, s.time, s.status]),
+                        startY: currentY,
+                        theme: 'grid',
+                        headStyles: { fillColor: [0, 119, 182] },
+                        styles: { fontSize: 8 }
+                    });
+
+                    currentY = doc.lastAutoTable.finalY + 15;
+                }
             }
         }
-    });
 
-    // 5. Download the file
-    doc.save(`STMS_Report_${new Date().getTime()}.pdf`);
+        // 7. Download
+        doc.save(`STMS_Report_${new Date().getTime()}.pdf`);
+
+    } catch (err) {
+        console.error("PDF Error:", err);
+        alert("Could not generate PDF. Check console (F12) for details.");
+    }
 }
 function dismissAllNotifications() {
     if (confirm("Mark all notifications as read?")) {

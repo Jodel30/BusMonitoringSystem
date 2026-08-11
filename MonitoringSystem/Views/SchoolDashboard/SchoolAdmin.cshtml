@@ -34,7 +34,7 @@
         <section class="main-content" id="dashboard">
             <div class="hero-banner">
                 <div class="hero-text">
-                    <h1>Student Transport<br>Monitoring System</h1>
+                    <h1>Libreng Sakay<br>Monitoring System</h1>
 
                 </div>
                 <div class="hero-visual">
@@ -101,7 +101,11 @@
 
             <!-- REGISTRATION TRIGGER -->
             <div class="report-filters glass-card">
-                <div class="filter-controls"><h1>Register New Student</h1></div>
+                <div class="filter-controls">
+                    <h1 style="font-size: 30px; font-weight: 800;">
+                        Register New Student
+                    </h1>
+                </div>
                 <button class="btn-generate" onclick="openModal()">
                     <i class="fa-solid fa-user-plus"></i> Add New Student
                 </button>
@@ -217,7 +221,9 @@
             <!-- STUDENT LIST TABLE -->
             <div class="glass-card mt-4">
                 <div class="section-heading-row">
-                    <h2>List Of Students</h2>
+                    <h2 style="font-size: 24px; font-weight: 800;">
+                        List Of Students
+                    </h2>
                     
                 </div>
                 <div class="search-mini" onclick="this.querySelector('input').focus();" style="cursor: text;">
@@ -426,7 +432,7 @@
             <div class="report-filters glass-card">
                 <!-- LEFT SIDE -->
                 <div id="sch-rp-visual-badge" class="report-brand-box">
-                    <div class="filter-controls"><h1>Transport Activity Overview</h1></div>
+                    <div class="filter-controls"><h1 style="font-size: 24px; font-weight: 800;">Transport Activity Overview</h1></div>
                 </div>
 
                 <!-- CENTER AREA -->
@@ -445,7 +451,7 @@
                     </div>
                 </div>
 
-                <!-- RIGHT SIDE: TRIGGER BUTTON (Fixed onclick name) -->
+               
                 <button class="btn-generate" id="sch-rp-toggle-btn" onclick="sch_handleReportToggle()">
                     View Transport Activity <i class="fa-solid fa-arrow-right"></i>
                 </button>
@@ -462,9 +468,10 @@
                 </div>
             </div>
             <div class="glass-card report-results">
-                <div class="results-header"><h3>Daily Transport Activity</h3>
-                    <button type="button" class="btn-export" onclick="exportTransportReport()">
-                        <i class="fa-solid fa-file-pdf"></i> Export PDF
+                <div class="results-header">
+                    <h3 style="font-size: 24px; font-weight: 800;">Daily Transport Activity</h3>
+                    <button type="button" class="btn-export" onclick="exportShTransportReport()">
+                        <i class="fa-solid fa-file-pdf"></i> Print/Export PDF
                     </button>
                 </div>
                 <div id="activity-report-pdf" style="background: white !important; padding: 20px; border-radius: 15px;">
@@ -516,6 +523,7 @@
                     </tbody>
                 </table>
                 </div>
+            </div>
             </div>
             <!-- TRIP DETAILS MODAL -->
             <div class="modal-overlay" id="tripDetailOverlay" onclick="closeTripView()">
@@ -585,8 +593,8 @@
             <div class="glass-card mt-5 archive-container">
                 <div class="section-heading-row" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px;">
                     <div>
-                        <h2 style="color: #1e293b; margin:0;">Student Records Archive</h2>
-                        <p style="color: #94a3b8; margin:0; font-size:12px;">List of students currently set to Inactive status.</p>
+                        <h2 style="font-size: 24px; font-weight: 800;">Student Records Archive</h2>
+                        <p style="color: black; margin:0; font-size:12px;">List of students currently set to Inactive status.</p>
                     </div>
 
                     <!-- ARCHIVE CALENDAR FILTER AREA -->

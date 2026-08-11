@@ -177,13 +177,16 @@ function onScanSuccess(decodedText) {
     // --- 2. CHECK CONNECTION ---
     if (navigator.onLine) {
         console.log("Processing Boarding: ONLINE");
-        fetch(`/SchoolDashboard/GetStudentData?lrn=${encodeURIComponent(decodedText.trim())}`)
+
+        // THE FIX: Pass &tripId=${dbTripId} so the server can check for duplicates
+        fetch(`/SchoolDashboard/GetStudentData?lrn=${encodeURIComponent(decodedText.trim())}&tripId=${dbTripId}`)
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
                     processBoarding(lrn, data);
-                    recordScanToBackend(lrn); // Standard save to SQL
+                    recordScanToBackend(lrn);
                 } else {
+                    // This triggers if the student is ALREADY scanned for this trip
                     showSystemAlert('error', 'Boarding Denied', data.message);
                     resetScanner();
                 }
@@ -193,10 +196,21 @@ function onScanSuccess(decodedText) {
     } else {
         console.log("Processing Boarding: OFFLINE");
 
-        const localDb = JSON.parse(localStorage.getItem('stms_student_cache') || "[]");
-        const scannedText = lrn.toString().trim(); // This is "LS-2026-0108"
+        // --- THE OFFLINE DOUBLE-SCAN FIX ---
+        // 1. Check if the student is already in the OFFLINE queue (waiting to sync)
+        const pendingScans = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
+        const alreadyInQueue = pendingScans.some(s => s.lrn === lrn || s.lrn === decodedText.trim());
 
-        // THE FIX: Search by LRN OR by the QR System ID
+        if (alreadyInQueue) {
+            showSystemAlert('error', 'Already Scanned', 'Student is already recorded in the offline queue.');
+            resetScanner();
+            return; // STOP HERE
+        }
+
+        // 2. Normal Offline Search in Cache
+        const localDb = JSON.parse(localStorage.getItem('stms_student_cache') || "[]");
+        const scannedText = lrn.toString().trim();
+
         const student = localDb.find(s =>
             (s.lrn && s.lrn.toString() === scannedText) ||
             (s.qr && s.qr.toString() === scannedText)
@@ -211,11 +225,10 @@ function onScanSuccess(decodedText) {
                 id: student.id,
                 address: student.address
             };
-            processBoarding(student.lrn, mappedData); // Use their real LRN for the sync
+            processBoarding(student.lrn, mappedData);
             saveScanForLaterSync(student.lrn);
             showSystemAlert('success', 'Offline Boarding', 'Verified via local cache.');
         } else {
-            console.error("Search failed for:", scannedText);
             showSystemAlert('error', 'Offline Error', 'Student ID not recognized offline.');
             resetScanner();
         }

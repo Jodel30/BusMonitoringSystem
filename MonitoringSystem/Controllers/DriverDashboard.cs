@@ -66,7 +66,7 @@ namespace MonitoringSystem.Controllers
 
                 string cleanLrn = lrn.Trim();
 
-                // Only decrypt if it's a QR scan 
+                
                 if (!isManual)
                 {
                     try
@@ -104,12 +104,12 @@ namespace MonitoringSystem.Controllers
 
                 _context.SaveChanges();
 
-                // STEP 3: Return Response
+               
                 return Json(new
                 {
                     success = true,
                     currentCount = _context.TransportActivities.Count(a => a.TripID == tripId),
-                    // FIX: Use manual string concatenation instead of .FullName
+                    
                     name = student.FirstName + " " + student.LastName,
                     photo = student.PhotoPath
                 });
@@ -120,7 +120,7 @@ namespace MonitoringSystem.Controllers
             }
         }
 
-        // 3. SAVE TRIP: Finalizes the trip and updates the summary
+        //  SAVE TRIP: Finalizes the trip and updates the summary
         [HttpPost]
         public IActionResult SaveTrip([FromBody] Trip data)
         {
@@ -131,9 +131,7 @@ namespace MonitoringSystem.Controllers
 
             if (existingTrip != null)
             {
-                // --- THE MASTER FIX ---
-                // Instead of counting every row, we count how many UNIQUE StudentIDs are in this trip.
-                // This ensures that if a student has 3 duplicate logs, they only count as 1.
+                
                 int finalCount = _context.TransportActivities
                     .Where(a => a.TripID == data.TripID)
                     .Select(a => a.StudentID)

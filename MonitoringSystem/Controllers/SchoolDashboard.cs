@@ -45,7 +45,7 @@ namespace MonitoringSystem.Controllers
                 .OrderByDescending(n => n.Date)
                 .ToList();
 
-            //PREPARE VIEWMODEL ---
+           
             var viewModel = new SchoolAdminViewModel
             {
                 Students = students.OrderByDescending(s => s.StudentID).ToList(),
@@ -151,7 +151,7 @@ namespace MonitoringSystem.Controllers
             return Redirect(Url.Action("SchoolAdmin") + "#students");
         }
         [HttpGet]
-        public IActionResult GetStudentData(string lrn)
+        public IActionResult GetStudentData(string lrn, int tripId = 0) // Added tripId parameter
         {
             try
             {
@@ -160,12 +160,10 @@ namespace MonitoringSystem.Controllers
                 string input = lrn.Trim();
                 Student student = null;
 
-                // CHECK IF THE SCANNED TEXT IS A QR CODE VALUE (LS-2026-XXXX)
+                // 1. CHECK QR CODE TABLE
                 var qrPass = _context.QRCodes.FirstOrDefault(q => q.QRCodeValue == input);
-
                 if (qrPass != null)
                 {
-                   
                     student = _context.Students.FirstOrDefault(s => s.QRCodeID == qrPass.QRCodeID);
                 }
                 else
@@ -174,14 +172,28 @@ namespace MonitoringSystem.Controllers
                     student = _context.Students.FirstOrDefault(s => s.StudentLRN == input || s.StudentSchoolID.ToString() == input);
                 }
 
-                // VALIDATION
+               
                 if (student == null)
                     return Json(new { success = false, message = "Student not found in registry." });
 
                 if (student.Status == "Inactive")
                     return Json(new { success = false, message = "Access Denied: Student is Inactive/Archived." });
 
-                // FETCH HISTORY
+                
+                if (tripId > 0)
+                {
+                    
+                    bool alreadyScanned = _context.TransportActivities.Any(a =>
+                        a.StudentID == student.StudentID &&
+                        a.TripID == tripId);
+
+                    if (alreadyScanned)
+                    {
+                        
+                        return Json(new { success = false, message = "Access Denied: Student is already recorded for this trip." });
+                    }
+                }
+
                 var history = _context.TransportActivities.Where(h => h.StudentID == student.StudentID).ToList();
 
                 var formattedHistory = history.Select(h => new {
@@ -222,11 +234,11 @@ namespace MonitoringSystem.Controllers
             var manifest = allScans
                 .GroupBy(s => s.StudentID)
                 .Select(group => {
-                    // Take the first scan found for this student
+                    
                     var scan = group.First();
                     var student = _context.Students.FirstOrDefault(s => s.StudentID == group.Key);
 
-                    // Format time to 12-hour AM/PM
+                   
                     string normalTime = DateTime.Today.Add(scan.Time).ToString("hh:mm tt");
 
                     return new
@@ -349,8 +361,7 @@ namespace MonitoringSystem.Controllers
 
                 foreach (var n in relatedNotifs) n.isRead = true;
 
-                //We can update a field if we want to stop the student from being counted again
-                // student.IsLongAbsenceResolved = true;
+                
 
                 _context.SaveChanges();
                 return Json(new { success = true });
@@ -371,7 +382,7 @@ namespace MonitoringSystem.Controllers
 
                 foreach (var n in notifs) n.isRead = true;
 
-                //Set the student review status so they don't trigger the alert again today
+               
                 student.ReviewStatus = "Pending Update";
 
                 _context.SaveChanges();

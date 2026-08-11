@@ -96,7 +96,7 @@
                 opacity: 1;
             }
 
-        /* --- LOGOUT MODAL STYLES --- */
+        
         #logoutConfirmOverlay {
             position: fixed;
             top: 0;
@@ -105,14 +105,14 @@
             height: 100%;
             background: rgba(16, 42, 67, 0.6);
             backdrop-filter: blur(8px);
-            display: none; /* Hidden by default */
+            display: none; 
             justify-content: center;
             align-items: center;
             z-index: 10000;
             animation: modalFadeIn 0.3s ease-out;
         }
 
-        /* Prevent cyan underline on Sign Out button */
+        
         .btn-logout-pro::after {
             display: none !important;
             content: none !important;
@@ -130,9 +130,7 @@
             }
         }
 
-        /* ==========================================
-                                   HEADER RESPONSIVENESS FIX
-                                   ========================================== */
+        /*  HEADER RESPONSIVENESS */
         .top-nav {
             height: 80px !important;
             display: flex;
@@ -142,7 +140,7 @@
 
         .nav-container {
             display: flex;
-            flex-direction: row !important; /* FORCES ROW ALWAYS */
+            flex-direction: row !important; 
             justify-content: space-between;
             align-items: center;
             width: 100%;
@@ -161,7 +159,7 @@
             display: flex;
             align-items: center;
             gap: 20px;
-            flex-shrink: 0; /* Prevents icons from squishing */
+            flex-shrink: 0; 
         }
 
         /* --- MEDIA QUERIES --- */
@@ -186,7 +184,7 @@
             .brand span {
                 display: none;
             }
-            /* Hide STMS text */
+           
 
             .brand {
                 position: absolute;
@@ -299,7 +297,7 @@
                         <img class="profile-btn" src="~/logout-removebg-preview.png" alt="Profile">
                     </div>
 
-                    <!-- THE DROPDOWN MODAL (Pop-up like notifications) -->
+                    <!-- THE DROPDOWN MODAL  -->
                     <div class="user-dropdown-modal" id="userModal">
                         <div class="user-dropdown-header">
                             <div class="u-drop-avatar">
@@ -345,7 +343,7 @@
         </div>
     </div>
 
-    <!-- 3. LOGOUT CONFIRMATION MODAL (Placed outside header to avoid freezing) -->
+    <!-- LOGOUT CONFIRMATION MODAL  -->
     <div id="logoutConfirmOverlay">
         <div class="modal-content system-alert-box" style="max-width: 320px !important; text-align: center; padding: 35px !important; border-radius: 30px !important; background: white;">
             <div style="width: 70px; height: 70px; background: #fff1f2; color: #ef4444; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 30px;">

@@ -29,7 +29,7 @@
         <section class="main-content" id="dashboard">
             <div class="hero-banner">
                 <div class="hero-text">
-                    <h1>Student Transport<br>Monitoring System</h1>
+                    <h1>Libreng Sakay<br>Monitoring System</h1>
 
                 </div>
                 <div class="hero-visual">
@@ -72,7 +72,9 @@
 
                 <!-- LEFT SIDE: BADGE -->
                 <div id="stu-badge-wrapper" class="report-brand-box">
-                    <div class="filter-controls"><h1>Student Transport Overview</h1></div>
+                    <div class="filter-controls">
+                        <h1 style="font-size: 24px;font-weight: 800;">Student Transport Overview</h1>
+                    </div>
                 </div>
 
                 <!-- CENTER: FILTERS -->
@@ -268,7 +270,11 @@
 
             <div class="report-filters glass-card">
                 <div id="rp-visual-badge" class="report-brand-box">
-                <div class="filter-controls"><h1>Transport Activity Overview</h1></div>
+                <div class="filter-controls">
+                    <h1 style="font-size: 24px; font-weight: 800;">
+                        Transport Activity Overview
+                    </h1>
+                </div>
                 </div>
 
                 <div id="rp-filter-area" style="display: none; gap: 20px; align-items: center; flex: 1; justify-content: center;">
@@ -307,7 +313,7 @@
                 <h3>Daily Transport Activity</h3>
                 <!-- TRIGGER BUTTON (Ensure it's OUTSIDE the ID below) -->
                 <button type="button" class="btn-export" onclick="exportTransportReport()">
-                    <i class="fa-solid fa-file-pdf"></i> Export PDF
+                    <i class="fa-solid fa-file-pdf"></i> Print/Export PDF
                 </button>
             </div>
 
@@ -532,7 +538,7 @@
 
             <div class="glass-card account-list">
                 <div class="card-header-row">
-                    <h3>Account List</h3>
+                <h3 style="font-size: 24px; font-weight: 800;">Account List</h3>
                 <div class="search-mini" onclick="this.querySelector('input').focus();" style="cursor: text;">
                         <i class="fa-solid fa-search"></i>
                         <input type="text" placeholder="Search users...">
@@ -683,7 +689,7 @@
             <div class="glass-card mt-4">
                 <div class="card-header-icon">
                     <i class="fa-solid fa-clock-rotate-left"></i>
-                    <h3>Activity Logs</h3>
+                <h3 style="font-size: 24px; font-weight: 800;">Activity Logs</h3>
                 </div>
             <div class="activity-logs-scroll">
                 <table class="modern-table">
@@ -844,7 +850,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- jsPDF-AutoTable (The table-building plugin) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
-    <script src="LguDashboard.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 </body>
 </html>

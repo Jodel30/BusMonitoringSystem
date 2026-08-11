@@ -160,12 +160,12 @@ body {
         font-size: 13px;
         padding: 8px 15px;
         background: rgba(255, 255, 255, 0.1);
-        border-radius: 50px; /* Professional Pill look */
-        white-space: nowrap; /* Prevents text from wrapping to 2 lines */
+        border-radius: 50px; 
+        white-space: nowrap;
     }
 
     .top-nav a.active::after {
-        display: none; /* Remove underline on mobile, use background instead */
+        display: none; 
     }
 
     .top-nav a.active {
@@ -174,7 +174,7 @@ body {
     }
 
     .brand span {
-        display: none; /* Show only logo on mobile to save space */
+        display: none; 
     }
 }
 
@@ -1131,7 +1131,10 @@ hr {
     align-items: center;
     margin-bottom: 20px;
 }
-
+    .results-header h3 {
+        font-size: 24px;
+        font-weight: 800;
+    }
 .btn-export {
     background: #f1f5f9;
     color: #1e293b;

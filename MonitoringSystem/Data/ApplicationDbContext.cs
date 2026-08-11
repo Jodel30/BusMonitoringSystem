@@ -1,5 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using MonitoringSystem.Models; // Ensure this matches your project name
+using MonitoringSystem.Models; 
 
 namespace MonitoringSystem.Data
 {
