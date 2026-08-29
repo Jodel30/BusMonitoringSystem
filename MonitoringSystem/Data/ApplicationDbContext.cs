@@ -18,5 +18,8 @@ namespace MonitoringSystem.Data
         public DbSet<Trip> Trips { get; set; }
         public DbSet<TransportActivity> TransportActivities { get; set; }
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<Bus> Buses { get; set; }
+        public DbSet<Driver> Drivers { get; set; }
+        public DbSet<Schedule> Schedules { get; set; }
     }
 }

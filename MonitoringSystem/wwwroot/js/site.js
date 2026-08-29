@@ -1,11 +1,4 @@
-﻿/*NAVIGATION & GENERAL UI */
-const navLinks = document.querySelectorAll(".top-nav a");
-navLinks.forEach(link => {
-    link.addEventListener("click", function () {
-        navLinks.forEach(l => l.classList.remove("active"));
-        this.classList.add("active");
-    });
-});
+﻿
 
 /* USER MANAGEMENT*/
 function openAccountModal() {
@@ -464,14 +457,22 @@ function lgu_switchReport(type, clickedBtn) {
     }
 }
 // --- TRIP DETAILS MODAL & MANIFEST ---
-function viewTripDetails(id, date, driver, start, end, count , shift) {
-    document.getElementById('det-date').innerText = date;
-    document.getElementById('det-driver').innerText = driver;
+function viewTripDetails(id, date, driver, start, end, count, shift, busNumber, driverName) {
+    // 1. Fill Header and Basic Info
+    document.getElementById('det-trip-id').innerText = id;
+    document.getElementById('det-date').innerText = date || "N/A";
+    document.getElementById('det-driver').innerText = driver || "N/A"; // Bus Aide (Scanner)
+
+    // 2. Fill the specific Bus/Driver fields
+    document.getElementById('det-bus-used').innerText = busNumber || "No Bus Assigned";
+    document.getElementById('det-main-driver').innerText = driverName || "Unassigned";
+
+    // 3. Fill Times and Counts
     document.getElementById('det-start').innerText = start || "N/A";
     document.getElementById('det-end').innerText = end || "N/A";
-    document.getElementById('det-count').innerText = count;
-    document.getElementById('det-trip-id').innerText = id;
+    document.getElementById('det-count').innerText = count || "0";
 
+    // 4. Fetch Student Manifest
     const tbody = document.querySelector('#tripManifestTable tbody');
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:30px;">Loading manifest...</td></tr>';
 
@@ -481,13 +482,22 @@ function viewTripDetails(id, date, driver, start, end, count , shift) {
             tbody.innerHTML = "";
             if (data.students && data.students.length > 0) {
                 data.students.forEach(stu => {
-                    tbody.innerHTML += `<tr><td style="padding:15px;"><strong>${stu.name}</strong></td><td>${stu.level} - ${stu.section}</td><td>${stu.address}</td><td>${stu.time}</td><td style="text-align:center;"><span class="status success">${stu.status}</span></td></tr>`;
+                    tbody.innerHTML += `
+                        <tr>
+                            <td style="padding:15px;"><strong>${stu.name}</strong></td>
+                            <td>${stu.level} - ${stu.section}</td>
+                            <td>${stu.address}</td>
+                            <td>${stu.time}</td>
+                            <td style="color:#0077b6; font-weight:bold;">${stu.exitTime}</td> 
+                            <td style="text-align:center;"><span class="status success">${stu.status}</span></td>
+                        </tr>`;
                 });
             } else {
                 tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:30px;">No students scanned.</td></tr>';
             }
         });
 
+    // 5. Show Modal
     document.getElementById('tripDetailOverlay').classList.add('active');
     document.body.style.overflow = 'hidden';
 }
@@ -683,16 +693,14 @@ window.onclick = function (event) {
 
 async function exportTransportReport() {
     try {
-        // Initialize PDF
         const { jsPDF } = window.jspdf;
-        const doc = new jsPDF('p', 'mm', 'a4');
+        const doc = new jsPDF('p', 'mm', 'a4'); // Portrait Mode
 
-       
         const dailyBox = document.getElementById('rp-daily-box');
         const isDaily = dailyBox && dailyBox.style.display !== 'none';
         const selectedDate = document.getElementById('rp-date-input').value;
 
-        // Header Styling
+        // 1. Header Styling
         doc.setFontSize(18);
         doc.setTextColor(0, 119, 182);
         doc.text("Libreng Sakay Monitoring System", 14, 15);
@@ -700,7 +708,7 @@ async function exportTransportReport() {
         doc.setTextColor(100);
         doc.text(`Official Transport Report - Generated: ${new Date().toLocaleString()}`, 14, 22);
 
-        // Find the Summary Table
+        // 2. Find the Summary Table
         const table = document.querySelector('.report-results table');
         const visibleRows = Array.from(table.querySelectorAll('tbody tr')).filter(tr => tr.style.display !== 'none');
 
@@ -709,19 +717,30 @@ async function exportTransportReport() {
             return;
         }
 
-        //Draw the Summary Table
+        // 3. THE FIX: Build Summary Data with Bus and Driver info
+        const summaryHeaders = [['ID', 'Shift', 'Date', 'Bus Aide', 'Vehicle', 'Driver', 'Total']];
+        const summaryBody = visibleRows.map(row => [
+            row.cells[0].innerText.trim(),
+            row.cells[1].innerText.trim(),
+            row.cells[2].innerText.trim(),
+            row.cells[3].innerText.trim(),
+            // Pull the hidden data from the row attributes
+            row.getAttribute('data-bus') || 'N/A',
+            row.getAttribute('data-driver') || 'N/A',
+            row.cells[4].innerText.trim()
+        ]);
+
+        // Draw the Summary Table
         doc.autoTable({
-            html: table,
+            head: summaryHeaders,
+            body: summaryBody,
             startY: 30,
             theme: 'striped',
-            headStyles: { fillColor: [16, 42, 67] },
-            didParseCell: function (data) {
-                // Hide the "View Details" button column 
-                if (data.column.index === 6) data.cell.text = "";
-            }
+            headStyles: { fillColor: [16, 42, 67] }, // Navy Header
+            styles: { fontSize: 8 }
         });
 
-        //Fetch Student Manifests for every visible trip
+        // 4. IF DAILY MODE: Fetch Student Manifests
         if (isDaily && selectedDate) {
             let currentY = doc.lastAutoTable.finalY + 15;
 
@@ -734,10 +753,9 @@ async function exportTransportReport() {
                 const data = await response.json();
 
                 if (data.success && data.students.length > 0) {
-                    // Check page space
                     if (currentY > 240) { doc.addPage(); currentY = 20; }
 
-                    doc.setFontSize(12);
+                    doc.setFontSize(11);
                     doc.setTextColor(0);
                     doc.setFont(undefined, 'bold');
                     doc.text(`Trip ${tripId} (${schedule}) - Bus Aide: ${aideName}`, 14, currentY);
@@ -750,7 +768,6 @@ async function exportTransportReport() {
                         theme: 'grid',
                         headStyles: { fillColor: [0, 119, 182] },
                         styles: { fontSize: 8 }
-  
                     });
 
                     currentY = doc.lastAutoTable.finalY + 15;
@@ -758,8 +775,7 @@ async function exportTransportReport() {
             }
         }
 
-        // 7. Download
-        doc.save(`STMS_Report_${new Date().getTime()}.pdf`);
+        doc.save(`STMS_Detailed_Report_${new Date().getTime()}.pdf`);
 
     } catch (err) {
         console.error("PDF Error:", err);
@@ -786,4 +802,360 @@ function dismissAllNotifications() {
     }
 }
 
+function openAddDriverModal() {
+    const modal = document.getElementById('addDriverModal');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden'; 
+    }
+}
 
+function closeAddDriverModal() {
+    const modal = document.getElementById('addDriverModal');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+}
+
+function closeAddDriverModalOutside(event) {
+    if (event.target.id === 'addDriverModal') {
+        closeAddDriverModal();
+    }
+}
+
+//  LIST OF DRIVERS
+function openDriverListModal() {
+    const modal = document.getElementById('driverListModal');
+
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    }
+
+   
+    fetch('/LguDashboard/GetDriverList')
+        .then(res => res.json())
+        .then(result => {
+            const tbody = document.getElementById('driverTableBody');
+            tbody.innerHTML = "";
+
+            if (result.success && result.data.length > 0) {
+                result.data.forEach(d => {
+                    
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><strong>${d.fname} ${d.lName}</strong></td>
+                            <td>${d.contactNumber || 'N/A'}</td>
+                            <td>${d.address || 'N/A'}</td>
+                            <td style="text-align:center;">
+                               <div style="display:flex; gap:10px; justify-content:center;">
+                    
+                    <button class="btn-icon-sm" style="color:#0077b6; border:none; background:none; cursor:pointer;"
+                            onclick="openEditDriverModal('${d.driverId}', '${d.fname}', '${d.mName || ''}', '${d.lName}', '${d.contactNumber}', '${d.address}')">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                  
+                   <button class="btn-icon-sm" style="color:#ef4444;" onclick="confirmDeleteDriver('${d.driverId}', '${d.fname} ${d.lName}')">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+                </div>
+                            </td>
+                        </tr>`;
+                });
+            } else {
+                tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;'>No drivers found.</td></tr>";
+            }
+        });
+}
+
+function closeDriverListModal() {
+    document.getElementById('driverListModal').style.display = 'none';
+    document.getElementById('driverListModal').classList.remove('active');
+}
+function openAddBusModal() {
+    const modal = document.getElementById('addBusModal');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeAddBusModal() {
+    const modal = document.getElementById('addBusModal');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+}
+
+function closeAddBusModalOutside(event) {
+    if (event.target.id === 'addBusModal') closeAddBusModal();
+}
+
+function openBusListModal() {
+    const modal = document.getElementById('busListModal');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+    }
+
+    fetch('/LguDashboard/GetBusList')
+        .then(res => res.json())
+        .then(result => {
+            const tbody = document.getElementById('busTableBody');
+            tbody.innerHTML = "";
+
+            if (result.success && result.data.length > 0) {
+                result.data.forEach(b => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td><span class="id-tag">${b.busNumber}</span></td>
+                            <td><strong>${b.plateNumber}</strong></td>
+                            <td style="text-align:center;">${b.capacity} Seats</td>
+                            <td><i class="fa-solid fa-user-tie" style="margin-right:8px; color:#94a3b8;"></i>${b.driverName}</td>
+                            <td style="text-align:center;">
+                   <div style="display:flex; gap:10px; justify-content:center;">
+                   
+                    <button class="btn-icon-sm" style="color:#0077b6;"
+                            onclick="openEditBusModal('${b.busId}', '${b.busNumber}', '${b.plateNumber}', '${b.capacity}', '${b.driverId}')">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                    </button>
+                  
+                    <button class="btn-icon-sm" style="color:#ef4444;" onclick="confirmDeleteBus('${b.busId}', '${b.busNumber}')">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+                </div>
+                            </td>
+                        </tr>`;
+                });
+            } else {
+                tbody.innerHTML = "<tr><td colspan='5' style='text-align:center;'>No vehicles registered.</td></tr>";
+            }
+        });
+}
+
+function closeBusListModal() {
+    document.getElementById('busListModal').style.display = 'none';
+    document.getElementById('busListModal').classList.remove('active');
+}
+function openAddScheduleModal() {
+    const modal = document.getElementById('addScheduleModal');
+    if (modal) {
+        modal.style.display = 'flex';
+        modal.classList.add('active');
+        document.body.style.overflow = 'hidden';
+    }
+}
+
+function closeAddScheduleModal() {
+    const modal = document.getElementById('addScheduleModal');
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+}
+
+function closeAddScheduleModalOutside(event) {
+    if (event.target.id === 'addScheduleModal') closeAddScheduleModal();
+}
+
+
+function handleCheck(event, id, description) {
+    // 1. Stop the checkbox from checking itself
+    event.preventDefault();
+
+    const modal = document.getElementById('finishSchedModal');
+    if (!modal) return;
+
+    // 2. Set the text
+    document.getElementById('finish-sched-msg').innerHTML = `Are you sure you want to mark <strong>"${description}"</strong> as Completed?`;
+
+    // 3. Define the Save Action
+    document.getElementById('btn-confirm-finish').onclick = function () {
+        fetch(`/LguDashboard/FinishSchedule?id=${id}`, { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.reload();
+                }
+            });
+    };
+
+    // 4. THE FIX: Show using the class system (Just like Add Bus)
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeFinishSchedModal() {
+    const modal = document.getElementById('finishSchedModal');
+    if (modal) {
+        modal.classList.remove('active');
+        document.body.style.overflow = 'auto';
+    }
+}
+function openEditScheduleModal(id, date, time, busId, desc, status) {
+    document.getElementById('edit-sched-id').value = id;
+    document.getElementById('edit-sched-date').value = date;
+
+    // Check if time needs conversion back to 24h format for the input
+    document.getElementById('edit-sched-time').value = time;
+
+    document.getElementById('edit-sched-bus').value = busId;
+    document.getElementById('edit-sched-desc').value = desc;
+    document.getElementById('edit-sched-status').value = status;
+
+    const modal = document.getElementById('editScheduleModal');
+    modal.style.display = 'flex';
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeEditScheduleModal() {
+    const modal = document.getElementById('editScheduleModal');
+    modal.style.display = 'none';
+    modal.classList.remove('active');
+    document.body.style.overflow = 'auto';
+}
+function openEditBusModal(id, number, plate, capacity, driverId) {
+    // 1. Fill the form fields
+    document.getElementById('upd-bus-id').value = id;
+    document.getElementById('upd-bus-number').value = number;
+    document.getElementById('upd-bus-plate').value = plate;
+    document.getElementById('upd-bus-capacity').value = capacity;
+    document.getElementById('upd-bus-driver').value = driverId;
+
+    // 2. Hide the list modal first (cleaner UI)
+    document.getElementById('busListModal').style.display = 'none';
+
+    // 3. Show the edit modal
+    const modal = document.getElementById('editBusModal');
+    modal.style.display = 'flex';
+    modal.classList.add('active');
+}
+
+function closeEditBusModal() {
+    document.getElementById('editBusModal').style.display = 'none';
+    document.getElementById('editBusModal').classList.remove('active');
+    // Re-open the list modal
+    document.getElementById('busListModal').style.display = 'flex';
+}
+function openEditDriverModal(id, fname, mname, lname, contact, address) {
+    // 1. Fill the inputs
+    document.getElementById('upd-driver-id').value = id;
+    document.getElementById('upd-driver-fname').value = fname;
+    document.getElementById('upd-driver-mname').value = mname;
+    document.getElementById('upd-driver-lname').value = lname;
+    document.getElementById('upd-driver-contact').value = contact;
+    document.getElementById('upd-driver-address').value = address;
+
+    // 2. Hide the list modal first
+    document.getElementById('driverListModal').style.display = 'none';
+
+    // 3. Show the edit modal
+    const modal = document.getElementById('editDriverModal');
+    modal.style.display = 'flex';
+    modal.classList.add('active');
+}
+
+function closeEditDriverModal() {
+    document.getElementById('editDriverModal').style.display = 'none';
+    document.getElementById('editDriverModal').classList.remove('active');
+    // Re-open the list modal
+    document.getElementById('driverListModal').style.display = 'flex';
+}
+function confirmDeleteSchedule(id, description) {
+    const modal = document.getElementById('customConfirmModal');
+    const title = document.getElementById('confirm-title');
+    const msg = document.getElementById('confirm-message');
+    const yesBtn = document.getElementById('confirm-yes-btn');
+
+    if (!modal || !title || !msg || !yesBtn) {
+        console.error("Modal components not found!");
+        return;
+    }
+
+    // 1. Setup content
+    title.innerText = "Delete Schedule?";
+    msg.innerHTML = `Are you sure you want to permanently delete: <br><strong>"${description}"</strong>?`;
+
+   
+    modal.classList.add('active');
+
+    // 3. Lock scrolling
+    document.body.style.overflow = 'hidden';
+
+    // 4. Set the action
+    yesBtn.style.background = "#ef4444";
+    yesBtn.onclick = function () {
+        const form = document.getElementById('delete-sched-form-' + id);
+        if (form) {
+            form.submit();
+        }
+    };
+}
+
+function closeConfirmModal() {
+    const modal = document.getElementById('customConfirmModal');
+    if (modal) {
+        modal.classList.remove('active');
+        modal.style.display = 'none'; // Hide it
+
+        // UNFREEZE the screen
+        document.body.style.overflow = 'auto';
+        document.body.style.height = 'auto';
+    }
+
+    // Clear the click event so it doesn't delete the wrong item next time
+    const yesBtn = document.getElementById('confirm-yes-btn');
+    if (yesBtn) yesBtn.onclick = null;
+}
+// DELETE BUS LOGIC
+function confirmDeleteBus(id, number) {
+    const modal = document.getElementById('customConfirmModal');
+    document.getElementById('confirm-title').innerText = "Delete Vehicle?";
+    document.getElementById('confirm-message').innerHTML = `Are you sure you want to remove <strong>${number}</strong> from the fleet?`;
+
+    const yesBtn = document.getElementById('confirm-yes-btn');
+    yesBtn.style.background = "#ef4444"; // Red for danger
+    yesBtn.innerText = "Yes, Delete Bus";
+
+    yesBtn.onclick = function () {
+        // We use a simple form post
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/LguDashboard/DeleteBus?id=${id}`;
+        document.body.appendChild(form);
+        form.submit();
+    };
+
+    modal.style.display = 'flex';
+    modal.classList.add('active');
+}
+
+// DELETE DRIVER LOGIC
+function confirmDeleteDriver(id, name) {
+    const modal = document.getElementById('customConfirmModal');
+    document.getElementById('confirm-title').innerText = "Remove Driver?";
+    document.getElementById('confirm-message').innerHTML = `Are you sure you want to delete <strong>${name}</strong>?`;
+
+    const yesBtn = document.getElementById('confirm-yes-btn');
+    yesBtn.style.background = "#ef4444";
+    yesBtn.innerText = "Yes, Remove Driver";
+
+    yesBtn.onclick = function () {
+        const form = document.createElement('form');
+        form.method = 'POST';
+        form.action = `/LguDashboard/DeleteDriver?id=${id}`;
+        document.body.appendChild(form);
+        form.submit();
+    };
+
+    modal.style.display = 'flex';
+    modal.classList.add('active');
+}

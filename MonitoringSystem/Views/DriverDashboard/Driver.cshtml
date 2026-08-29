@@ -122,9 +122,14 @@ Layout = null;
                         </p>
                         <div id="reader" style="width: 100%; border-radius: 20px; overflow: hidden; margin-bottom: 20px; display: none;"></div>
                         <div class="qr-frame" id="static-frame"><i class="fas fa-qrcode"></i></div>
-                        <button class="btn-main" id="start-btn" onclick="startScanner()">
-                            <i class="fa-solid fa-camera"></i> Tap to Scan
-                        </button>
+                        <div id="start-buttons-group" style="display: flex; gap: 10px; width: 100%; margin-top: 20px;">
+                            <button class="btn-main" id="boarding-btn" onclick="startScanner('boarding')" style="flex: 1; background: #0077b6;">
+                               Boarding Scan
+                            </button>
+                            <button class="btn-main" id="dropoff-btn" onclick="startScanner('dropoff')" style="flex: 1; background: #0891b2;">
+                                Drop-off Scan
+                            </button>
+                        </div>
                         <button class="btn-main" id="stop-btn" style="display:none; background: #e74c3c;" onclick="stopScanner()">
                             <i class="fa-solid fa-stop"></i> Stop Scanner
                         </button>
@@ -153,11 +158,22 @@ Layout = null;
                     <p id="scanned-address" style="color: #0F3040; margin: 5px; font-size: 14px; font-weight: 600;">Home Address</p>
 
                     <p id="scanned-level" style="color: #0F3040; margin: 5px; font-size: 14px; font-weight: 600; margin-bottom: 20px;">Grade Level</p>
-                    <div style="background: #dcfce7; color: #15803d; padding: 10px; border-radius: 10px; font-weight: 800; margin-bottom: 20px; font-size: 14px;">
+                   
+                    <div id="success-badge" style="background: #dcfce7; color: #15803d; padding: 10px; border-radius: 10px; font-weight: 800; margin-bottom: 20px; font-size: 14px; display: inline-block;">
                         <i class="fas fa-check-circle"></i> BOARDING RECORDED
                     </div>
 
-                    <button class="btn-main" onclick="resetScanner()">Scan Next Student</button>
+                    <div style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
+                        <!-- Button 1: Immediate Scan -->
+                        <button class="btn-main" onclick="scanNextNow()">
+                            <i class="fa-solid fa-qrcode" style="margin-right:10px;"></i> Scan Next Student
+                        </button>
+
+                        <!-- Button 2: Go back to "Tap to Scan" screen -->
+                        <button class="btn-end-trip" style="border-color: #94a3b8; color: #64748b; margin-top:0;" onclick="resetScanner()">
+                            <i class="fa-solid fa-arrow-left" style="margin-right:10px;"></i> Back to Home
+                        </button>
+                    </div>
                 </div>
 
             </div>
@@ -280,8 +296,16 @@ Layout = null;
                     <i class="fa-solid fa-bus-simple"></i>
                 </div>
                 <h3>Begin Trip?</h3>
-                <p>Are you ready to start the shift and begin scanning students?</p>
-
+                <p>Select the bus you are using for this shift:</p>
+                <div style="width: 100%; margin-bottom: 20px;">
+                    <select id="start-bus-id" style="width: 100%; padding: 15px; border-radius: 12px; border: 2px solid #0077b6; font-weight: 700; background: #f8fafc;">
+                        <option value="" disabled selected>-- Choose Bus --</option>
+                        @foreach (var bus in Model.BusesList)
+                        {
+                            <option value="@bus.BusId">@bus.BusNumber (@bus.PlateNumber)</option>
+                        }
+                    </select>
+                </div>
                 <div class="alert-footer" style="display:flex; flex-direction:column; gap:10px;">
                     <!-- This button will trigger the actual handleStart -->
                     <button class="btn-alert-primary" onclick="confirmAndStart()">Yes, Start Now</button>

@@ -56,6 +56,67 @@ namespace MonitoringSystem.Migrations
                     b.ToTable("ActivityLogs");
                 });
 
+            modelBuilder.Entity("MonitoringSystem.Models.Bus", b =>
+                {
+                    b.Property<int>("BusId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("BusId"));
+
+                    b.Property<string>("BusNumber")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("DriverId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PlateNumber")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("BusId");
+
+                    b.HasIndex("DriverId");
+
+                    b.ToTable("Buses");
+                });
+
+            modelBuilder.Entity("MonitoringSystem.Models.Driver", b =>
+                {
+                    b.Property<int>("DriverId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DriverId"));
+
+                    b.Property<string>("Address")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ContactNumber")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Fname")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("MName")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("DriverId");
+
+                    b.ToTable("Drivers");
+                });
+
             modelBuilder.Entity("MonitoringSystem.Models.Notification", b =>
                 {
                     b.Property<int>("NotificationID")
@@ -108,6 +169,39 @@ namespace MonitoringSystem.Migrations
                     b.HasKey("QRCodeID");
 
                     b.ToTable("QRCodes");
+                });
+
+            modelBuilder.Entity("MonitoringSystem.Models.Schedule", b =>
+                {
+                    b.Property<int>("SchedId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SchedId"));
+
+                    b.Property<int>("BusID")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ScheduleDescription")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Time")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("SchedId");
+
+                    b.HasIndex("BusID");
+
+                    b.ToTable("Schedules");
                 });
 
             modelBuilder.Entity("MonitoringSystem.Models.Student", b =>
@@ -257,6 +351,9 @@ namespace MonitoringSystem.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TransportActivityID"));
 
+                    b.Property<TimeSpan?>("DropOffTime")
+                        .HasColumnType("time");
+
                     b.Property<string>("EntryMethod")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -287,6 +384,9 @@ namespace MonitoringSystem.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("TripID"));
 
+                    b.Property<int?>("BusID")
+                        .HasColumnType("int");
+
                     b.Property<string>("Date")
                         .HasColumnType("nvarchar(max)");
 
@@ -313,7 +413,38 @@ namespace MonitoringSystem.Migrations
 
                     b.HasKey("TripID");
 
+                    b.HasIndex("BusID");
+
                     b.ToTable("Trips");
+                });
+
+            modelBuilder.Entity("MonitoringSystem.Models.Bus", b =>
+                {
+                    b.HasOne("MonitoringSystem.Models.Driver", "Driver")
+                        .WithMany()
+                        .HasForeignKey("DriverId");
+
+                    b.Navigation("Driver");
+                });
+
+            modelBuilder.Entity("MonitoringSystem.Models.Schedule", b =>
+                {
+                    b.HasOne("MonitoringSystem.Models.Bus", "Bus")
+                        .WithMany()
+                        .HasForeignKey("BusID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bus");
+                });
+
+            modelBuilder.Entity("MonitoringSystem.Models.Trip", b =>
+                {
+                    b.HasOne("MonitoringSystem.Models.Bus", "Bus")
+                        .WithMany()
+                        .HasForeignKey("BusID");
+
+                    b.Navigation("Bus");
                 });
 #pragma warning restore 612, 618
         }

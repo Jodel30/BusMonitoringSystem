@@ -203,12 +203,14 @@ function closeUpdateModalOutside(e) {
     if (e.target.id === "updateStudentOverlay") closeUpdateModal();
 }
 // scan students
-function viewTripDetails(id, date, driver, start, end, count, shift) {
+function viewTripDetails(id, date, driver, start, end, count, shift ,busNumber, driverName) {
     document.getElementById('det-trip-id').innerText = id;
     document.getElementById('det-date').innerText = date;
     document.getElementById('det-driver').innerText = driver;
     document.getElementById('det-start').innerText = start || "N/A";
     document.getElementById('det-end').innerText = end || "N/A";
+    document.getElementById('det-bus-used').innerText = busNumber || "N/A";
+    document.getElementById('det-driver').innerText = driverName || "N/A";
     document.getElementById('det-count').innerText = count;
     document.getElementById('det-trip-id').innerText = id + " (" + shift + ")";
 
@@ -796,24 +798,26 @@ window.onclick = function (event) {
 
 async function exportShTransportReport() {
     try {
-        // Initialize PDF
         const { jsPDF } = window.jspdf;
-        const doc = new jsPDF('p', 'mm', 'a4');
-
+        if (!jsPDF) {
+            alert("PDF Library not loaded.");
+            return;
+        }
+        const doc = new jsPDF('p', 'mm', 'a4'); // Portrait Mode
 
         const dailyBox = document.getElementById('sch-rp-daily-box');
         const isDaily = dailyBox && dailyBox.style.display !== 'none';
         const selectedDate = document.getElementById('sch-rp-date-input').value;
 
-        // Header Styling
+        // 1. Header Styling
         doc.setFontSize(18);
         doc.setTextColor(0, 119, 182);
         doc.text("Libreng Sakay Monitoring System", 14, 15);
         doc.setFontSize(11);
         doc.setTextColor(100);
-        doc.text(`Official Transport Report - Generated: ${new Date().toLocaleString()}`, 14, 22);
+        doc.text(`School Activity Report - Generated: ${new Date().toLocaleString()}`, 14, 22);
 
-        // Find the Summary Table
+        // 2. Find the Summary Table
         const table = document.querySelector('.report-results table');
         const visibleRows = Array.from(table.querySelectorAll('tbody tr')).filter(tr => tr.style.display !== 'none');
 
@@ -822,19 +826,30 @@ async function exportShTransportReport() {
             return;
         }
 
-        //Draw the Summary Table
+        // 3. THE FIX: Build Summary Data with Bus and Driver info
+        const summaryHeaders = [['ID', 'Shift', 'Date', 'Bus Aide', 'Vehicle', 'Driver', 'Total']];
+        const summaryBody = visibleRows.map(row => [
+            row.cells[0].innerText.trim(),
+            row.cells[1].innerText.trim(),
+            row.cells[2].innerText.trim(),
+            row.cells[3].innerText.trim(),
+            // Pull the hidden data from the row attributes we added in Step 1
+            row.getAttribute('data-bus') || 'N/A',
+            row.getAttribute('data-driver') || 'N/A',
+            row.cells[4].innerText.trim()
+        ]);
+
+        // Draw the Summary Table
         doc.autoTable({
-            html: table,
+            head: summaryHeaders,
+            body: summaryBody,
             startY: 30,
             theme: 'striped',
-            headStyles: { fillColor: [16, 42, 67] },
-            didParseCell: function (data) {
-                // Hide the "View Details" button column 
-                if (data.column.index === 6) data.cell.text = "";
-            }
+            headStyles: { fillColor: [16, 42, 67] }, // Navy Header
+            styles: { fontSize: 8 }
         });
 
-        //Fetch Student Manifests for every visible trip
+        // 4. IF DAILY MODE: Fetch and Append Student Manifests
         if (isDaily && selectedDate) {
             let currentY = doc.lastAutoTable.finalY + 15;
 
@@ -847,13 +862,12 @@ async function exportShTransportReport() {
                 const data = await response.json();
 
                 if (data.success && data.students.length > 0) {
-                    // Check page space
                     if (currentY > 240) { doc.addPage(); currentY = 20; }
 
-                    doc.setFontSize(12);
+                    doc.setFontSize(11);
                     doc.setTextColor(0);
                     doc.setFont(undefined, 'bold');
-                    doc.text(`Trip ${tripId} (${schedule}) - Bus Aide: ${aideName}`, 14, currentY);
+                    doc.text(`Trip ${tripId} Manifest (${schedule}) - Aide: ${aideName}`, 14, currentY);
                     currentY += 5;
 
                     doc.autoTable({
@@ -870,8 +884,7 @@ async function exportShTransportReport() {
             }
         }
 
-        // 7. Download
-        doc.save(`STMS_Report_${new Date().getTime()}.pdf`);
+        doc.save(`STMS_School_Report_${new Date().getTime()}.pdf`);
 
     } catch (err) {
         console.error("PDF Error:", err);

@@ -9,5 +9,8 @@
 
         public List<string> LowUsageStudentLRNs { get; set; } = new List<string>();
         public List<Notification> Notifications { get; set; }
+        public List<Driver> DriversList { get; set; }
+        public List<Bus> BusesList { get; set; }
+        public List<Schedule> SchedulesList { get; set; }
     }
 }

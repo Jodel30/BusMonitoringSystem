@@ -21,7 +21,8 @@ namespace MonitoringSystem.Controllers
             var viewModel = new DriverDashboardViewModel
             {
                 TripHistory = _context.Trips.OrderByDescending(t => t.TripID).ToList(),
-                RegisteredStudents = _context.Students.Where(s => s.Status == "Active").ToList()
+                RegisteredStudents = _context.Students.Where(s => s.Status == "Active").ToList(),
+                 BusesList = _context.Buses.ToList()
             };
             return View(viewModel);
         }
@@ -57,7 +58,7 @@ namespace MonitoringSystem.Controllers
 
         // RECORD SCAN: Links a Student to the specific Trip
         [HttpPost]
-        public IActionResult RecordScan(string lrn, int tripId, bool isManual = false, string reason = "")
+        public IActionResult RecordScan(string lrn, int tripId, string mode, bool isManual = false, string reason = "")
         {
             try
             {
@@ -66,7 +67,7 @@ namespace MonitoringSystem.Controllers
 
                 string cleanLrn = lrn.Trim();
 
-                
+                // DECRYPTION
                 if (!isManual)
                 {
                     try
@@ -75,7 +76,7 @@ namespace MonitoringSystem.Controllers
                         if (decryptedData.Contains("|"))
                             cleanLrn = decryptedData.Split("|")[1].Trim();
                     }
-                    catch { /* Use raw if decryption fails */ }
+                    catch { /* treated as raw */ }
                 }
 
                 // STEP 1: Find the Student
@@ -88,30 +89,55 @@ namespace MonitoringSystem.Controllers
                 if (student.Status == "Inactive")
                     return Json(new { success = false, message = "Student is set to Inactive." });
 
-                // STEP 2: Save Activity
-                var newActivity = new TransportActivity
+                // --- STEP 2: DUAL LOGIC (Boarding vs Drop-off) ---
+
+                if (mode == "boarding")
                 {
-                    StudentID = student.StudentID,
-                    TripID = tripId,
-                    EntryMethod = isManual ? "Manual" : "QR",
-                    Time = DateTime.Now.TimeOfDay,
-                    ManualCheckInReason = isManual ? reason : "N/A"
-                };
+                    // 1. Prevent double boarding
+                    bool alreadyBoarded = _context.TransportActivities.Any(a => a.StudentID == student.StudentID && a.TripID == tripId);
+                    if (alreadyBoarded)
+                        return Json(new { success = false, message = "Student is already recorded as Boarded." });
 
-                _context.TransportActivities.Add(newActivity);
+                    // 2. Create NEW Record
+                    var newActivity = new TransportActivity
+                    {
+                        StudentID = student.StudentID,
+                        TripID = tripId,
+                        EntryMethod = isManual ? "Manual" : "QR",
+                        Time = DateTime.Now.TimeOfDay, // Boarding Time
+                        
+                        ManualCheckInReason = isManual ? reason : "N/A"
+                    };
+                    _context.TransportActivities.Add(newActivity);
+                    if (isManual) student.ManualCheckInCount++;
+                }
+                else // mode == "dropoff"
+                {
+                    // 1. Find the existing boarding record for this student on THIS trip
+                    var existingRecord = _context.TransportActivities
+                        .FirstOrDefault(a => a.StudentID == student.StudentID && a.TripID == tripId);
 
-                if (isManual) student.ManualCheckInCount++; // Track manual abuse
+                    if (existingRecord != null)
+                    {
+                        // 2. Update the existing record with the Drop-off time
+                        existingRecord.DropOffTime = DateTime.Now.TimeOfDay;
+                    }
+                    else
+                    {
+                        // 3. Error: They can't get off if they never got on
+                        return Json(new { success = false, message = "No boarding record found for this student on this trip." });
+                    }
+                }
 
                 _context.SaveChanges();
 
-               
                 return Json(new
                 {
                     success = true,
                     currentCount = _context.TransportActivities.Count(a => a.TripID == tripId),
-                    
                     name = student.FirstName + " " + student.LastName,
-                    photo = student.PhotoPath
+                    photo = student.PhotoPath,
+                    scanMode = mode // Tells the JS which screen to show
                 });
             }
             catch (Exception ex)

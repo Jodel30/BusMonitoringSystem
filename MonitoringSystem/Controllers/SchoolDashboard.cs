@@ -1,11 +1,12 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using MonitoringSystem.Data;
 using MonitoringSystem.Helpers;
 using MonitoringSystem.Models;
 using QRCoder;
 using System;
-using System.Linq;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace MonitoringSystem.Controllers
 {
@@ -49,7 +50,11 @@ namespace MonitoringSystem.Controllers
             var viewModel = new SchoolAdminViewModel
             {
                 Students = students.OrderByDescending(s => s.StudentID).ToList(),
-                TripLogs = _context.Trips.OrderByDescending(t => t.TripID).ToList(),
+                TripLogs = _context.Trips
+                .Include(t => t.Bus)
+                .ThenInclude(b => b.Driver)
+                .OrderByDescending(t => t.TripID)
+                .ToList(),
                 Notifications = dbNotifs
             };
 
@@ -151,7 +156,7 @@ namespace MonitoringSystem.Controllers
             return Redirect(Url.Action("SchoolAdmin") + "#students");
         }
         [HttpGet]
-        public IActionResult GetStudentData(string lrn, int tripId = 0) // Added tripId parameter
+        public IActionResult GetStudentData(string lrn, string mode, int tripId = 0) // Added 'mode'
         {
             try
             {
@@ -160,7 +165,7 @@ namespace MonitoringSystem.Controllers
                 string input = lrn.Trim();
                 Student student = null;
 
-                // 1. CHECK QR CODE TABLE
+                // 1. IDENTIFY STUDENT
                 var qrPass = _context.QRCodes.FirstOrDefault(q => q.QRCodeValue == input);
                 if (qrPass != null)
                 {
@@ -168,34 +173,46 @@ namespace MonitoringSystem.Controllers
                 }
                 else
                 {
-                    // Manual Check
                     student = _context.Students.FirstOrDefault(s => s.StudentLRN == input || s.StudentSchoolID.ToString() == input);
                 }
 
-               
                 if (student == null)
                     return Json(new { success = false, message = "Student not found in registry." });
 
                 if (student.Status == "Inactive")
                     return Json(new { success = false, message = "Access Denied: Student is Inactive/Archived." });
 
-                
+                // --- 2. THE FIX: DUAL-MODE VALIDATION ---
                 if (tripId > 0)
                 {
-                    
-                    bool alreadyScanned = _context.TransportActivities.Any(a =>
-                        a.StudentID == student.StudentID &&
-                        a.TripID == tripId);
+                    // Find if there is an existing record for this student on this trip
+                    var existingRecord = _context.TransportActivities.FirstOrDefault(a =>
+                        a.StudentID == student.StudentID && a.TripID == tripId);
 
-                    if (alreadyScanned)
+                    if (mode == "boarding")
                     {
-                        
-                        return Json(new { success = false, message = "Access Denied: Student is already recorded for this trip." });
+                        if (existingRecord != null)
+                        {
+                            return Json(new { success = false, message = "Access Denied: Student is already recorded as Boarded." });
+                        }
+                    }
+                    else if (mode == "dropoff")
+                    {
+                        if (existingRecord == null)
+                        {
+                            // Can't drop off if they never got on the bus
+                            return Json(new { success = false, message = "Access Denied: Student has no boarding record for this trip." });
+                        }
+                        if (existingRecord.DropOffTime != null)
+                        {
+                            // Can't drop off twice
+                            return Json(new { success = false, message = "Access Denied: Student has already been dropped off." });
+                        }
                     }
                 }
 
+                // 3. FETCH HISTORY (For the Modal view)
                 var history = _context.TransportActivities.Where(h => h.StudentID == student.StudentID).ToList();
-
                 var formattedHistory = history.Select(h => new {
                     date = DateTime.Now.ToString("MM/dd/yyyy"),
                     tripId = h.TripID.ToString(),
@@ -227,19 +244,23 @@ namespace MonitoringSystem.Controllers
         [HttpGet]
         public IActionResult GetTripManifest(int tripId)
         {
-            // Fetch all raw scan records for this trip
+            
             var allScans = _context.TransportActivities.Where(s => s.TripID == tripId).ToList();
 
-            // Group by StudentID so each student only appears once
+            
             var manifest = allScans
                 .GroupBy(s => s.StudentID)
                 .Select(group => {
-                    
+                    // Take the record for this student
                     var scan = group.First();
                     var student = _context.Students.FirstOrDefault(s => s.StudentID == group.Key);
 
-                   
-                    string normalTime = DateTime.Today.Add(scan.Time).ToString("hh:mm tt");
+                    // 3. FORMAT BOARDING TIME (The 'Time' column)
+                    string boardingTime = DateTime.Today.Add(scan.Time).ToString("hh:mm tt");
+
+                    string dropOffTimeText = scan.DropOffTime.HasValue
+                        ? DateTime.Today.Add(scan.DropOffTime.Value).ToString("hh:mm tt")
+                        : "Still on Board";
 
                     return new
                     {
@@ -247,7 +268,8 @@ namespace MonitoringSystem.Controllers
                         level = student?.GradeLevel ?? "N/A",
                         section = student?.Section ?? "N/A",
                         address = student?.Address ?? "N/A",
-                        time = normalTime,
+                        time = boardingTime,     // Boarding column
+                        exitTime = dropOffTimeText, // NEW: Drop-off column
                         status = scan.EntryMethod ?? "QR"
                     };
                 }).ToList();

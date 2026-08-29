@@ -490,7 +490,8 @@
                     <tbody>
                         @foreach (var trip in Model.TripLogs)
                         {
-                            <tr>
+                                    <tr data-bus="@(trip.Bus?.BusNumber ?? "N/A")"
+                                        data-driver="@(trip.Bus?.Driver?.Fname + " " + trip.Bus?.Driver?.LName ?? "Unassigned")">
                                 <td><span class="id-tag">@trip.TripID</span></td>
                                 <td>
                                     
@@ -513,10 +514,18 @@
                                 <td><span class="status success">Completed</span></td>
                                 <td>
                                     <!-- ACTION BUTTON -->
-                                    <button type="button" class="btn-view-info"
-                                            onclick="viewTripDetails('@trip.TripID', '@trip.Date', '@trip.DriverName', '@trip.StartTime', '@trip.EndTime', '@trip.TotalBoarded')">
-                                        <i class="fa-solid fa-circle-info"></i> View Details
-                                    </button>
+                                            <button type="button" class="btn-view-info"
+                                                    onclick="viewTripDetails(
+                    '@trip.TripID','@trip.Date','@trip.DriverName',
+                    '@trip.StartTime',
+                    '@trip.EndTime',
+                    '@trip.TotalBoarded',
+                    '@trip.TripSchedule',
+                    '@(trip.Bus?.BusNumber ?? "Unassigned")',
+                       '@(trip.Bus?.Driver?.Fname + " " + trip.Bus?.Driver?.LName ?? "Unassigned")'
+                )">
+                                                <i class="fa-solid fa-circle-info"></i> View Details
+                                            </button>
                                 </td>
                             </tr>
                         }
@@ -540,12 +549,14 @@
                                 <span class="badge-role" style="background: #2ecc71; color: white; border: none;">LOG COMPLETED</span>
                             </div>
                             <div class="profile-details">
-                                <h4><i class="fa-solid fa-route"></i> Trip Data</h4>
+                                <h4><i class="fa-solid fa-route"></i> Trip Operational Data</h4>
                                 <div class="info-grid">
-                                    <div class="info-item"><strong>Date</strong> <span id="det-date"></span></div>
-                                    <div class="info-item"><strong>Bus Aide</strong> <span id="det-driver"></span></div>
-                                    <div class="info-item"><strong>Start</strong> <span id="det-start"></span></div>
-                                    <div class="info-item"><strong>End</strong> <span id="det-end"></span></div>
+                                    <div class="info-item"><strong>Date of Trip</strong> <span id="det-date"></span></div>
+                                    <div class="info-item"><strong>Assigned Bus Aide</strong> <span id="det-driver"></span></div>
+                                    <div class="info-item"><strong>Driver</strong> <span id="det-main-driver" style="color: #0077b6; font-weight: bold;"></span></div>
+                                    <div class="info-item"><strong>Vehicle Used</strong> <span id="det-bus-used"></span></div>
+                                    <div class="info-item"><strong>Departure Time</strong> <span id="det-start"></span></div>
+                                    <div class="info-item"><strong>Arrival Time</strong> <span id="det-end"></span></div>
                                 </div>
                                 <div class="trip-summary-pill" style="margin-top:20px; border:1px dashed #0077b6; padding:15px; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
                                     <span style="color:#94a3b8; font-size:13px; font-weight:700;">TOTAL BOARDED:</span>
@@ -561,7 +572,7 @@
                             </h4>
                             <div class="glass-card" style="padding: 0; overflow: hidden; border-radius: 15px;">
                                 <table class="modern-table mini" id="tripManifestTable">
-                                    <thead><tr style="background:#f1f5f9;"><th>Name</th><th>Grade/Section</th><th>Address</th><th>Time</th><th>Entry Method</th></tr></thead>
+                                    <thead><tr style="background:#f1f5f9;"><th>Name</th><th>Grade/Section</th><th>Address</th><th>Boarded Time</th><th>Dropped-Off Time</th><th>Entry Method</th></tr></thead>
                                     <tbody><!-- Injected by JavaScript --></tbody>
                                 </table>
                             </div>

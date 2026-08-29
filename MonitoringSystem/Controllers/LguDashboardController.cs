@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using MonitoringSystem.Data;
 using MonitoringSystem.Models;
 using System;
@@ -76,12 +77,30 @@ namespace MonitoringSystem.Controllers
             var viewModel = new LguDashboardViewModel
             {
                 Students = students,
-                TripLogs = _context.Trips.OrderByDescending(t => t.TripID).ToList(),
-                Accounts = _context.Users.ToList(),
-                ActivityLogs = _context.ActivityLogs.OrderByDescending(l => l.LogDate).ThenByDescending(l => l.LogTime).ToList(),
-                Notifications = lguNotifs
-            };
 
+
+                TripLogs = _context.Trips
+                .Include(t => t.Bus)          
+                .ThenInclude(b => b.Driver)   
+                .OrderByDescending(t => t.TripID)
+                .ToList(),
+
+                Accounts = _context.Users.ToList(),
+
+                ActivityLogs = _context.ActivityLogs
+                     .OrderByDescending(l => l.LogDate)
+                     .ThenByDescending(l => l.LogTime)
+                     .ToList(),
+
+                Notifications = lguNotifs,
+                DriversList = _context.Drivers.ToList(),
+                BusesList = _context.Buses.ToList(),
+
+                SchedulesList = _context.Schedules
+                     .Include(s => s.Bus)
+                     .OrderByDescending(s => s.Date)
+                     .ToList()
+            };
 
             int lowCount = lguNotifs.Count(n => n.NotificationType == "Low Usage");
             int absCount = lguNotifs.Count(n => n.NotificationType == "Long Absence");
@@ -202,6 +221,190 @@ namespace MonitoringSystem.Controllers
             }
             _context.SaveChanges();
             return Json(new { success = true });
+        }
+
+        //  SAVE THE DRIVER TO DATABASE
+        [HttpPost]
+        public IActionResult RegisterDriver(Driver model)
+        {
+            if (ModelState.IsValid)
+            {
+                _context.Drivers.Add(model);
+                _context.SaveChanges();
+
+                
+                return Redirect(Url.Action("Index") + "#bus-fleet");
+            }
+            return RedirectToAction("Index");
+        }
+
+       
+        [HttpGet]
+        public IActionResult GetDriverList()
+        {
+            var drivers = _context.Drivers.ToList();
+            return Json(new { success = true, data = drivers });
+        }
+
+        [HttpPost]
+        public IActionResult RegisterBus(Bus model)
+        {
+            if (model != null)
+            {
+                _context.Buses.Add(model);
+                _context.SaveChanges();
+            }
+            return Redirect(Url.Action("Index") + "#bus-fleet");
+        }
+        [HttpGet]
+        public IActionResult GetBusList()
+        {
+            
+            var buses = _context.Buses
+                .Select(b => new {
+                    busId = b.BusId,
+                    busNumber = b.BusNumber,
+                    plateNumber = b.PlateNumber,
+                    capacity = b.Capacity,
+                    driverName = _context.Drivers
+                                    .Where(d => d.DriverId == b.DriverId)
+                                    .Select(d => d.Fname + " " + d.LName)
+                                    .FirstOrDefault() ?? "Unassigned"
+                }).ToList();
+
+            return Json(new { success = true, data = buses });
+        }
+
+        [HttpPost]
+        public IActionResult RegisterSchedule(Schedule model)
+        {
+            if (model != null)
+            {
+                
+                if (!string.IsNullOrEmpty(model.Time))
+                {
+                    DateTime tempTime = DateTime.Parse(model.Time);
+                    model.Time = tempTime.ToString("hh:mm tt");
+                }
+
+                _context.Schedules.Add(model);
+                _context.SaveChanges();
+            }
+            return Redirect(Url.Action("Index") + "#bus-fleet");
+        }
+        [HttpPost]
+        public IActionResult FinishSchedule(int id)
+        {
+            // Search for SchedId matching the 'id' passed from JS
+            var schedule = _context.Schedules.FirstOrDefault(s => s.SchedId == id);
+
+            if (schedule != null)
+            {
+                schedule.Status = "Completed";
+                _context.SaveChanges();
+                return Json(new { success = true });
+            }
+            return Json(new { success = false });
+        }
+        [HttpPost]
+        public IActionResult UpdateSchedule(Schedule updatedData)
+        {
+            var existing = _context.Schedules.FirstOrDefault(s => s.SchedId == updatedData.SchedId);
+
+            if (existing != null)
+            {
+                existing.Date = updatedData.Date;
+                existing.BusID = updatedData.BusID;
+                existing.ScheduleDescription = updatedData.ScheduleDescription;
+                existing.Status = updatedData.Status;
+
+               
+                if (!string.IsNullOrEmpty(updatedData.Time))
+                {
+                    DateTime tempTime = DateTime.Parse(updatedData.Time);
+                    existing.Time = tempTime.ToString("hh:mm tt");
+                }
+
+                _context.SaveChanges();
+            }
+            return Redirect(Url.Action("Index") + "#bus-fleet");
+        }
+        [HttpPost]
+        public IActionResult UpdateBus(Bus updatedData)
+        {
+            var existingBus = _context.Buses.FirstOrDefault(b => b.BusId == updatedData.BusId);
+
+            if (existingBus != null)
+            {
+                existingBus.BusNumber = updatedData.BusNumber;
+                existingBus.PlateNumber = updatedData.PlateNumber;
+                existingBus.Capacity = updatedData.Capacity;
+                existingBus.DriverId = updatedData.DriverId;
+
+                _context.SaveChanges();
+            }
+
+            return Redirect(Url.Action("Index") + "#bus-fleet");
+        }
+        [HttpPost]
+        public IActionResult UpdateDriver(Driver updatedData)
+        {
+            var existingDriver = _context.Drivers.FirstOrDefault(d => d.DriverId == updatedData.DriverId);
+
+            if (existingDriver != null)
+            {
+                existingDriver.Fname = updatedData.Fname;
+                existingDriver.MName = updatedData.MName;
+                existingDriver.LName = updatedData.LName;
+                existingDriver.ContactNumber = updatedData.ContactNumber;
+                existingDriver.Address = updatedData.Address;
+
+                _context.SaveChanges();
+            }
+
+            return Redirect(Url.Action("Index") + "#bus-fleet");
+        }
+        [HttpPost]
+        public IActionResult DeleteSchedule(int id)
+        {
+            
+            var schedule = _context.Schedules.FirstOrDefault(s => s.SchedId == id);
+
+            if (schedule != null)
+            {
+                _context.Schedules.Remove(schedule);
+                _context.SaveChanges();
+            }
+
+           
+            return Redirect(Url.Action("Index") + "#bus-fleet");
+        }
+        [HttpPost]
+        public IActionResult DeleteBus(int id)
+        {
+            var bus = _context.Buses.Find(id);
+            if (bus != null)
+            {
+                _context.Buses.Remove(bus);
+                _context.SaveChanges();
+            }
+            return Redirect(Url.Action("Index") + "#bus-fleet");
+        }
+
+        [HttpPost]
+        public IActionResult DeleteDriver(int id)
+        {
+            var driver = _context.Drivers.Find(id);
+            if (driver != null)
+            {
+                
+                var assignedBuses = _context.Buses.Where(b => b.DriverId == id).ToList();
+                foreach (var b in assignedBuses) { b.DriverId = null; }
+
+                _context.Drivers.Remove(driver);
+                _context.SaveChanges();
+            }
+            return Redirect(Url.Action("Index") + "#bus-fleet");
         }
     }
 }

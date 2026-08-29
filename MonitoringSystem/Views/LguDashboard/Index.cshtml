@@ -38,12 +38,12 @@
             </div>
 
             <div class="stats-grid">
-                <div class="stat-card" onclick="window.location.hash='#students'">
+                <div class="stat-card" onclick="window.location.hash='#students'" style="cursor: pointer;">
                     <div class="icon-box blue"><i class="fa-solid fa-users"></i></div>
                     <div class="info"><h3>Students</h3><p>@Model.Students.Count</p></div>
                     <img src="~/students-removebg-preview.png" class="bg-icon">
                 </div>
-                <div class="stat-card" onclick="openLowUsageModal()" style="cursor: pointer; border-left: 5px solid #0891b2;">
+                <div class="stat-card" onclick="openLowUsageModal()" style="cursor: pointer;">
                     <div class="icon-box cyan"><i class="fa-solid fa-chart-line"></i></div>
                     <div class="info">
                         <h3>Low Transport Usage</h3>
@@ -51,10 +51,20 @@
                     </div>
                     <img src="~/bus-removebg-preview.png" class="bg-icon">
                 </div>
-                <div class="stat-card" onclick="window.location.hash='#user'">
+                <div class="stat-card" onclick="window.location.hash='#user'" style="cursor: pointer;">
                     <div class="icon-box grey"><i class="fa-solid fa-user-shield"></i></div>
                     <div class="info"><h3>Users</h3><p>@Model.Accounts.Count</p></div>
                     <img src="~/users-removebg-preview.png" class="bg-icon">
+                </div>
+                <div class="stat-card" onclick="window.location.hash='#bus-fleet'" style="cursor: pointer;">
+                    <div class="icon-box navy">
+                        <i class="fa-solid fa-calendar-days"></i>
+                    </div>
+                    <div class="info">
+                        <h3 style="color: rgba(255,255,255,0.7);">Schedules</h3>
+                        <p style="color: white;">@Model.SchedulesList.Count</p>
+                    </div>
+                    <i class="fa-solid fa-bus" style="position: absolute; right: -8px; bottom: -10px; font-size: 80px; color: white; "></i>
                 </div>
             </div>
         </section>
@@ -95,6 +105,8 @@
                             <option value="Grade 8">Grade 8</option>
                             <option value="Grade 9">Grade 9</option>
                             <option value="Grade 10">Grade 10</option>
+                            <option value="Grade 11">Grade 11</option>
+                            <option value="Grade 12">Grade 12</option>
                         </select>
                     </div>
                 </div>
@@ -262,6 +274,538 @@
             </div>
         </section>
 
+    <!-- SECTION: BUS MANAGEMENT -->
+    <section class="main-content" id="bus-fleet">
+        <div class="report-banner">
+            <div class="report-text"><h1>Bus Management</h1></div>
+        </div>
+
+       
+        <div class="analytics-summary">
+            <!-- Card 1: Total Buses -->
+            <div class="insight-card" onclick="openBusListModal()" style=" cursor: pointer; background: #0077b6;">
+                <div class="icon-box blue"><i class="fa-solid fa-bus"></i></div>
+                <div class="insight-data">
+                    <span class="label">Total Buses</span>
+                    <p style="color: #E8F5E9; font-size: 12px;">Click To see all Buses.</p>
+                    <p id="totalBusCount">@Model.BusesList.Count</p>
+                </div>
+               
+            </div>
+
+            <!-- Card 2: Total Drivers -->
+            <div class="insight-card" onclick="openDriverListModal()" style="cursor: pointer; background: #0077b6;">
+                <div class="icon-box navy"><i class="fa-solid fa-id-card"></i>
+                    </div>
+                <div class="insight-data">
+                    <span class="label">Active Drivers</span>
+                    <p style="color: #E8F5E9; font-size: 12px;">Click To see all Drivers.</p>
+                    <p id="activeDriverCount">@Model.DriversList.Count</p>
+                </div>
+        </div>
+        </div>
+        <!-- BUTTONS -->
+        <div class="report-filters glass-card" style="margin-top: 30px;">
+            <div class="filter-controls">
+                <h1 style="font-size: 24px; font-weight: 800;">
+                    Bus Management
+                </h1>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-generate" onclick="openAddBusModal()" style="background: #0077b6;">
+                    <i class="fa-solid fa-plus"></i> Add Bus
+                </button>
+                <button class="btn-generate" onclick="openAddDriverModal()" style="background: #0077b6;">
+                    <i class="fa-solid fa-user-tie"></i> Add Driver
+                </button>
+                <button class="btn-generate" onclick="openAddScheduleModal()" style="background: #0077b6;">
+                    <i class="fa-solid fa-calendar-plus"></i> Add Schedule
+                </button>
+            </div>
+        </div>
+
+        <!-- SCHEDULE TABLE -->
+        <div class="glass-card mt-4">
+            <div class="results-header">
+                <h3>Operational Schedule</h3>
+            </div>
+
+            <div class="activity-logs-scroll">
+                <table class="modern-table">
+                    <thead>
+                        <tr style="background: #f8fafc;">
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>BusID</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th style="text-align:center;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.SchedulesList.OrderByDescending(s => s.Date))
+                        {
+                            <!-- ADDED: Conditional class to fade out completed rows -->
+                            <tr class="@(item.Status == "Completed" ? "row-finished" : "")">
+                                <td><span class="id-tag">@item.Date.ToString("MM/dd/yyyy")</span></td>
+                                <td style="font-weight: 800; color: #0077b6;">@item.Time</td>
+                                <td><strong>@item.Bus?.BusNumber</strong></td>
+                                <td>@item.ScheduleDescription</td>
+                                <td>
+                                    <span class="status"
+                                          style="background: @(item.Status == "Completed" ? "#dcfce7" : "#fffbeb");
+                             color: @(item.Status == "Completed" ? "#15803d" : "#f59e0b");">
+                                        @item.Status.ToUpper()
+                                    </span>
+                                </td>
+                                <td style="text-align:center;">
+                                    <div style="display:flex; gap:10px; justify-content:center;">
+
+                                        <input type="checkbox"
+                                               class="schedule-checkbox"
+                                               @(item.Status == "Completed" ? "checked disabled" : "")
+                                               style="width:22px; height:22px; cursor:pointer;"
+                                               onclick="handleCheck(event, '@item.SchedId', '@item.ScheduleDescription')">
+
+                                        <button type="button" class="btn-icon-sm" style="color:#0077b6; border:none; background:none; cursor:pointer;"
+                                                onclick="openEditScheduleModal('@item.SchedId', '@item.Date.ToString("yyyy-MM-dd")', '@item.Time', '@item.BusID', `@Html.Raw(item.ScheduleDescription)`, '@item.Status')">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </button>
+                                        <!-- 1. THE DELETE BUTTON -->
+                                        <button type="button" class="btn-icon-sm" style="color:#ef4444; border:none; background:none; cursor:pointer;"
+                                                onclick="confirmDeleteSchedule('@item.SchedId', `@Html.Raw(item.ScheduleDescription)`)">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+
+                                        <!-- 2. THE HIDDEN DELETE FORM -->
+                                        <form id="delete-sched-form-@item.SchedId" asp-action="DeleteSchedule" asp-controller="LguDashboard" method="post" style="display:none;">
+                                            <input type="hidden" name="id" value="@item.SchedId" />
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!-- ADD DRIVER MODAL -->
+        <div class="modal-overlay" id="addDriverModal" onclick="closeAddDriverModalOutside(event)">
+            <div class="modal-content glass-card account-registration-box" onclick="event.stopPropagation()" style="max-width: 600px !important;">
+
+                <button class="btn-close-modal" onclick="closeAddDriverModal()">&times;</button>
+
+                <div class="card-header-gradient" style="background: linear-gradient(135deg, #0077b6 0%, #102a43 100%); padding: 25px; color:white; border-radius: 20px 20px 0 0;">
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <i class="fa-solid fa-user-plus" style="font-size: 24px;"></i>
+                        <div>
+                            <h2 style="margin:0; font-size: 20px; color:white;">Driver Registration</h2>
+                            <p style="margin:0; font-size: 12px; opacity: 0.8;">Register a Driver</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FORM START -->
+                <form asp-action="RegisterDriver" asp-controller="LguDashboard" method="post" class="modern-form" style="padding: 30px;">
+                    <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+
+                        <div class="form-group">
+                            <label>First Name *</label>
+                            <input type="text" name="FName" placeholder="Enter First Name" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Middle Name</label>
+                            <input type="text" name="MName" placeholder="Enter Middle Name">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Last Name *</label>
+                            <input type="text" name="LName" placeholder="Enter Last Name" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Contact Number *</label>
+                            <input type="text" name="ContactNumber" placeholder="09XX-XXX-XXXX" required>
+                        </div>
+
+                        <div class="form-group full-width" style="grid-column: span 2;">
+                            <label>Home Address *</label>
+                            <input type="text" name="Address" placeholder="Street, Barangay, City" required>
+                        </div>
+
+                        <!-- Hidden default role -->
+                        <input type="hidden" name="Role" value="driver">
+                    </div>
+
+                    <div class="form-footer" style="margin-top: 30px; display: flex; justify-content: flex-end; gap: 10px;">
+                        <button type="button" class="btn-secondary" onclick="closeAddDriverModal()">Cancel</button>
+                        <button type="submit" class="btn-primary-form" style="background: #0077b6;">Save Driver</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <!-- DRIVER LIST MODAL -->
+        <div class="modal-overlay" id="driverListModal" onclick="closeDriverListModal()">
+            <div class="modal-content glass-card" onclick="event.stopPropagation()" style="max-width: 800px !important;">
+                <button class="btn-close-modal" onclick="closeDriverListModal()">&times;</button>
+
+                <div style="padding: 25px; background: #0077b6; color: white; border-radius: 20px 20px 0 0;">
+                    <h2 style="margin:0;"><i class="fa-solid fa-user-tie"></i> Drivers</h2>
+                </div>
+
+                <div style="padding: 20px;">
+                    <table class="modern-table" id="driverTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Contact</th>
+                                <th>Address</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="driverTableBody">
+                            <!-- Data will be injected here by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <!-- ADD BUS MODAL -->
+        <div class="modal-overlay" id="addBusModal" onclick="closeAddBusModalOutside(event)">
+            <div class="modal-content glass-card account-registration-box" onclick="event.stopPropagation()" style="max-width: 600px !important;">
+
+                <button class="btn-close-modal" onclick="closeAddBusModal()">&times;</button>
+
+                <div class="card-header-gradient" style="background: linear-gradient(135deg, #0077b6 0%, #102a43 100%); padding: 25px; color:white; border-radius: 20px 20px 0 0;">
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <i class="fa-solid fa-bus" style="font-size: 24px;"></i>
+                        <div>
+                            <h2 style="margin:0; font-size: 20px; color:white;">Register New Vehicle</h2>
+                            <p style="margin:0; font-size: 12px; opacity: 0.8;">Add a bus and assign an available Driver.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form asp-action="RegisterBus" asp-controller="LguDashboard" method="post" class="modern-form" style="padding: 30px;">
+                    <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+
+                        <div class="form-group">
+                            <label>Bus Name/Number *</label>
+                            <input type="text" name="BusNumber" placeholder="e.g. Bus 01" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Plate Number *</label>
+                            <input type="text" name="PlateNumber" placeholder="e.g. ABC-1234" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Seating Capacity *</label>
+                            <input type="number" name="Capacity" placeholder="e.g. 50" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Assign Driver *</label>
+                            <select name="DriverId" required style="cursor:pointer;">
+                                <option value="" disabled selected>-- Select a Driver --</option>
+                                @if (Model.DriversList != null)
+                                {
+                                    @foreach (var driver in Model.DriversList)
+                                    {
+                                        <option value="@driver.DriverId">@driver.Fname @driver.LName</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-footer" style="margin-top: 30px; display: flex; justify-content: flex-end; gap: 10px;">
+                        <button type="button" class="btn-secondary" onclick="closeAddBusModal()">Cancel</button>
+                        <button type="submit" class="btn-primary-form" style="background: #0077b6;">Save Vehicle</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <!-- BUS LIST MODAL -->
+        <div class="modal-overlay" id="busListModal" onclick="closeBusListModal()">
+            <div class="modal-content glass-card" onclick="event.stopPropagation()" style="max-width: 850px !important;">
+                <button class="btn-close-modal" onclick="closeBusListModal()">&times;</button>
+
+                <div style="padding: 25px; background: #0077b6; color: white; border-radius: 20px 20px 0 0;">
+                    <h2 style="margin:0;"><i class="fa-solid fa-bus"></i> Buses</h2>
+                </div>
+
+                <div style="padding: 20px;">
+                    <table class="modern-table" id="busTable">
+                        <thead>
+                            <tr>
+                                <th>Bus No.</th>
+                                <th>Plate No.</th>
+                                <th style="text-align:center;">Capacity</th>
+                                <th>Assigned Driver</th>
+                                <th style="text-align:center;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="busTableBody">
+                            <!-- Data will be injected here by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <!-- ADD SCHEDULE MODAL -->
+        <div class="modal-overlay" id="addScheduleModal" onclick="closeAddScheduleModalOutside(event)">
+            <div class="modal-content glass-card account-registration-box" onclick="event.stopPropagation()" style="max-width: 600px !important;">
+
+                <button class="btn-close-modal" onclick="closeAddScheduleModal()">&times;</button>
+
+                <div class="card-header-gradient" style="background: linear-gradient(135deg, #0891b2 0%, #102a43 100%); padding: 25px; color:white; border-radius: 20px 20px 0 0;">
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <i class="fa-solid fa-calendar-check" style="font-size: 24px;"></i>
+                        <div>
+                            <h2 style="margin:0; font-size: 20px; color:white;">Create Operational Schedule</h2>
+                            <p style="margin:0; font-size: 12px; opacity: 0.8;">Set special trip times or exam day adjustments.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form asp-action="RegisterSchedule" asp-controller="LguDashboard" method="post" class="modern-form" style="padding: 30px;">
+                    <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+
+                        
+                        <div class="form-group">
+                            <label>Effective Date *</label>
+                            <input type="date" name="Date" required>
+                        </div>
+
+                       
+                        <div class="form-group">
+                            <label>Departure Time *</label>
+                            <input type="time" name="Time" placeholder="e.g. 6:12 PM" required>
+                        </div>
+
+                        <!-- BUS SELECTION DROPDOWN -->
+                        <div class="form-group full-width" style="grid-column: span 2;">
+                            <label>Select Bus / Vehicle *</label>
+                            <select name="BusID" required>
+                                <option value="" disabled selected>-- Select a Bus --</option>
+                                @if (Model.BusesList != null)
+                                {
+                                    @foreach (var bus in Model.BusesList)
+                                    {
+                                        <option value="@bus.BusId">@bus.BusNumber (@bus.PlateNumber)</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        
+                        <div class="form-group full-width" style="grid-column: span 2;">
+                            <label>Reason / Description *</label>
+                            <textarea name="ScheduleDescription" placeholder="e.g. Exam - Half Day Schedule" required style="width: 100%; padding: 12px; border-radius: 10px; border: 1.5px solid #e2e8f0; font-size: 14px; min-height: 80px;"></textarea>
+                        </div>
+
+     
+                        <input type="hidden" name="Status" value="Pending">
+                    </div>
+
+                    <div class="form-footer" style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+                        <button type="button" class="btn-secondary" onclick="closeAddScheduleModal()">Cancel</button>
+                        <button type="submit" class="btn-primary-form" style="background: #0891b2;">Post Schedule</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <!-- DEDICATED FINISH MODAL -->
+       
+        <div class="modal-overlay" id="finishSchedModal">
+            <div class="modal-content system-alert-box" style="background:white; padding:30px; border-radius:25px; text-align:center; max-width:340px; width:90%; box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+
+                <div style="width:65px; height:65px; background:#dcfce7; color:#15803d; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px; font-size:28px;">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+
+                <h3 style="color:#102a43; margin:0 0 10px; font-weight:800;">Complete Task?</h3>
+                <p id="finish-sched-msg" style="color:#64748b; font-size:14px; line-height:1.5; margin-bottom:25px;"></p>
+
+                <div style="display:flex; flex-direction:column; gap:10px;">
+                    <button id="btn-confirm-finish" style="width:100%; padding:15px; border:none; border-radius:15px; background: #0891b2; color:white; font-weight:800; cursor:pointer;">Yes, It's Done</button>
+                    <button type="button" onclick="closeFinishSchedModal()" style="width:100%; padding:15px; border:none; border-radius:15px; background:#f1f5f9; color:#64748b; font-weight:700; cursor:pointer;">Cancel</button>
+                </div>
+            </div>
+        </div>
+        <!-- EDIT SCHEDULE MODAL -->
+        <div class="modal-overlay" id="editScheduleModal">
+            <div class="modal-content glass-card account-registration-box" style="max-width: 600px !important;">
+                <button class="btn-close-modal" onclick="closeEditScheduleModal()">&times;</button>
+
+                <div class="card-header-gradient" style="background: linear-gradient(135deg, #1e293b 0%, #0077b6 100%); padding: 25px; color:white;">
+                    <div style="display:flex; align-items:center; gap:15px;">
+                        <i class="fa-solid fa-pen-to-square" style="font-size: 24px;"></i>
+                        <div>
+                            <h2 style="margin:0; font-size: 20px; color:white;">Update Schedule</h2>
+                            <p style="margin:0; font-size: 12px; opacity: 0.8;">Modify trip details or cancel the operation.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <form asp-action="UpdateSchedule" asp-controller="LguDashboard" method="post" class="modern-form" style="padding: 30px;">
+                    <!-- Hidden ID field -->
+                    <input type="hidden" name="SchedId" id="edit-sched-id">
+
+                    <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" name="Date" id="edit-sched-date" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Time</label>
+                            <input type="time" name="Time" id="edit-sched-time" required>
+                        </div>
+
+                        <div class="form-group full-width" style="grid-column: span 2;">
+                            <label>Assigned Bus</label>
+                            <select name="BusID" id="edit-sched-bus" required>
+                                @foreach (var bus in Model.BusesList)
+                                {
+                                    <option value="@bus.BusId">@bus.BusNumber (@bus.PlateNumber)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="form-group full-width" style="grid-column: span 2;">
+                            <label>Reason / Description</label>
+                            <textarea name="ScheduleDescription" id="edit-sched-desc" required style="width: 100%; padding: 12px; border-radius: 10px; border: 1.5px solid #e2e8f0; min-height: 80px;"></textarea>
+                        </div>
+
+                        <div class="form-group full-width" style="grid-column: span 2;">
+                            <label>Status</label>
+                            <select name="Status" id="edit-sched-status">
+                                <option value="Pending">Pending</option>
+                                <option value="Completed">Completed</option>
+                                <option value="Cancelled">Cancelled</option> 
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-footer" style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+                        <button type="button" class="btn-secondary" onclick="closeEditScheduleModal()">Close</button>
+                        <button type="submit" class="btn-primary-form">Save Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <!-- EDIT BUS MODAL -->
+        <div class="modal-overlay" id="editBusModal">
+            <div class="modal-content glass-card account-registration-box" style="max-width: 500px !important;">
+                <button class="btn-close-modal" onclick="closeEditBusModal()">&times;</button>
+
+                <div class="card-header-gradient" style="background: linear-gradient(135deg, #1e293b 0%, #0077b6 100%); padding: 20px; color:white;">
+                    <h3 style="margin:0; font-size: 18px;"><i class="fa-solid fa-pen-to-square"></i> Edit Vehicle Details</h3>
+                </div>
+
+                <form asp-action="UpdateBus" asp-controller="LguDashboard" method="post" class="modern-form" style="padding: 25px;">
+                    <input type="hidden" name="BusId" id="upd-bus-id">
+
+                    <div class="form-group" style="margin-bottom:15px;">
+                        <label>Bus Number</label>
+                        <input type="text" name="BusNumber" id="upd-bus-number" required>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:15px;">
+                        <label>Plate Number</label>
+                        <input type="text" name="PlateNumber" id="upd-bus-plate" required>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:15px;">
+                        <label>Capacity</label>
+                        <input type="number" name="Capacity" id="upd-bus-capacity" required>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom:20px;">
+                        <label>Assigned Driver</label>
+                        <select name="DriverId" id="upd-bus-driver" required>
+                            <option value="" disabled>-- Select Driver --</option>
+                            @foreach (var driver in Model.DriversList)
+                            {
+                                <option value="@driver.DriverId">@driver.Fname @driver.LName</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div style="display:flex; gap:10px;">
+                        <button type="submit" class="btn-primary-form" style="flex:1; background:#0077b6;">Update Bus</button>
+                        <button type="button" class="btn-secondary" onclick="closeEditBusModal()" style="flex:1;">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <!-- EDIT DRIVER MODAL -->
+        <div class="modal-overlay" id="editDriverModal">
+            <div class="modal-content glass-card account-registration-box" style="max-width: 600px !important;">
+                <button class="btn-close-modal" onclick="closeEditDriverModal()">&times;</button>
+
+                <div class="card-header-gradient" style="background: linear-gradient(135deg, #1e293b 0%, #0077b6 100%); padding: 20px; color:white;">
+                    <h3 style="margin:0; font-size: 18px;"><i class="fa-solid fa-user-pen"></i> Edit Driver Information</h3>
+                </div>
+
+                <form asp-action="UpdateDriver" asp-controller="LguDashboard" method="post" class="modern-form" style="padding: 25px;">
+                    <input type="hidden" name="DriverId" id="upd-driver-id">
+
+                    <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                        <div class="form-group">
+                            <label>First Name</label>
+                            <input type="text" name="Fname" id="upd-driver-fname" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Middle Name</label>
+                            <input type="text" name="MName" id="upd-driver-mname">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Last Name</label>
+                            <input type="text" name="LName" id="upd-driver-lname" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Contact Number</label>
+                            <input type="text" name="ContactNumber" id="upd-driver-contact" required>
+                        </div>
+
+                        <div class="form-group full-width" style="grid-column: span 2;">
+                            <label>Home Address</label>
+                            <input type="text" name="Address" id="upd-driver-address" required>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; margin-top:20px;">
+                        <button type="submit" class="btn-primary-form" style="flex:1; background:#0077b6;">Save Changes</button>
+                        <button type="button" class="btn-secondary" onclick="closeEditDriverModal()" style="flex:1;">Cancel</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <!-- UNIFIED CONFIRMATION MODAL -->
+        <div class="modal-overlay" id="customConfirmModal">
+            <div class="modal-content system-alert-box" style="background:white; padding:30px; border-radius:25px; text-align:center; max-width:340px; width:90%; box-shadow:0 15px 40px rgba(0,0,0,0.2);">
+                <div id="confirm-icon-box" style="width:60px; height:60px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px; font-size:24px; background:#fee2e2; color:#ef4444;">
+                    <i id="confirm-icon-i" class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <h2 id="confirm-title" style="margin:0 0 10px; color:#102a43; font-weight:800;">Are you sure?</h2>
+                <p id="confirm-message" style="margin:0 0 25px; color:#64748b; font-size:14px;"></p>
+
+                <div class="confirm-actions" style="display:flex; gap:10px;">
+                    <button type="button" class="btn-secondary" onclick="closeConfirmModal()" style="flex:1; padding:12px; border:none; border-radius:12px; background:#f1f5f9; cursor:pointer;">No, Cancel</button>
+                    <button type="button" id="confirm-yes-btn" class="btn-primary-form" style="flex:1; padding:12px; border:none; border-radius:12px; background:#0077b6; color:white; font-weight:800; cursor:pointer;">Yes, Proceed</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
         <!-- SECTION: REPORTS (Transport Activity) -->
         <section class="main-content" id="reports">
             <div class="report-banner">
@@ -334,7 +878,8 @@
                     <tbody>
                         @foreach (var trip in Model.TripLogs)
                         {
-                            <tr>
+                                <tr data-bus="@(trip.Bus?.BusNumber ?? "N/A")"
+                                    data-driver="@(trip.Bus?.Driver?.Fname + " " + trip.Bus?.Driver?.LName ?? "Unassigned")">
                                 <td><span class="id-tag">@trip.TripID</span></td>
                                 <td>@trip.TripSchedule</td>
                                 <td>@trip.Date</td>
@@ -343,8 +888,17 @@
                                 <td><span class="status success">Completed</span></td>
                                     <td>
                                         <!-- ACTION BUTTON -->
+
                                         <button type="button" class="btn-view-info"
-                                                onclick="viewTripDetails('@trip.TripID', '@trip.Date', '@trip.DriverName', '@trip.StartTime', '@trip.EndTime', '@trip.TotalBoarded')">
+                                                onclick="viewTripDetails(
+                '@trip.TripID','@trip.Date','@trip.DriverName',                                
+                '@trip.StartTime',                                  
+                '@trip.EndTime',                                 
+                '@trip.TotalBoarded',                              
+                '@trip.TripSchedule',                              
+                '@(trip.Bus?.BusNumber ?? "Unassigned")',           
+                   '@(trip.Bus?.Driver?.Fname + " " + trip.Bus?.Driver?.LName ?? "Unassigned")'              
+            )">
                                             <i class="fa-solid fa-circle-info"></i> View Details
                                         </button>
                                     </td>
@@ -380,6 +934,8 @@
                                 <div class="info-grid">
                                     <div class="info-item"><strong>Date of Trip</strong> <span id="det-date"></span></div>
                                     <div class="info-item"><strong>Assigned Bus Aide</strong> <span id="det-driver"></span></div>
+                                <div class="info-item"><strong>Driver</strong> <span id="det-main-driver" style="color: #0077b6; font-weight: bold;"></span></div>
+                                <div class="info-item"><strong>Vehicle Used</strong> <span id="det-bus-used"></span></div>                               
                                     <div class="info-item"><strong>Departure Time</strong> <span id="det-start"></span></div>
                                     <div class="info-item"><strong>Arrival Time</strong> <span id="det-end"></span></div>
                                 </div>
@@ -403,7 +959,8 @@
                                             <th style="padding: 15px;">Student Name</th>
                                             <th>Grade & Section</th>
                                             <th>Home Address</th>
-                                            <th>Scanned At</th>
+                                        <th>Boarded Time</th>
+                                        <th>Dropped-Off Time</th>
                                             <th style="text-align:center;">Entry Method</th>
                                         </tr>
                                     </thead>
@@ -852,4 +1409,5 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
 </body>
+
 </html>

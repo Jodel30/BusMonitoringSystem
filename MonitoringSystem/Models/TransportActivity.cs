@@ -10,6 +10,7 @@ namespace MonitoringSystem.Models
         public int TripID { get; set; }    // Foreign Key
         public string EntryMethod { get; set; } // QR or Manual
         public TimeSpan Time { get; set; }
+        public TimeSpan? DropOffTime { get; set; }
         public string ManualCheckInReason { get; set; }
     }
 }
