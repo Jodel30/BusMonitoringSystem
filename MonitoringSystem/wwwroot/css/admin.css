@@ -1105,56 +1105,77 @@ hr {
         transform: translateY(-2px);
         opacity: 0.9;
     }
-
-/* PRINT LOGIC: Hides everything except the card when printing */
+.qr-print-title {
+    display: none;
+}
+/* PRINT LOGIC:  */
 @media print {
-    
-    body {
+    /* 1. Make the background of the website invisible */
+    body * {
         visibility: hidden;
-        background: white !important;
     }
 
-   
+    /* 2. Force the QR Card and everything inside it to be solid */
     #printable-qr-card,
-    #printable-qr-card img {
+    #printable-qr-card * {
         visibility: visible !important;
-        display: block !important;
+        display: block !important; /* THE FIX: Forces the 'display: none' title to show on paper */
     }
 
-    
+    /* 3. CENTER THE CARD ON THE PHYSICAL PAPER */
     #printable-qr-card {
-        position: absolute;
+        position: fixed;
+        top: 50%;
         left: 50%;
-        top: 0;
-        transform: translateX(-50%);
-        width: 120mm !important; 
+        transform: translate(-50%, -50%);
+        width: 100%;
+        text-align: center;
+        background: white !important;
         border: none !important;
         box-shadow: none !important;
-        background: white !important;
-        padding: 0 !important;
         margin: 0 !important;
+        padding: 0 !important;
     }
 
-        
-        #printable-qr-card h1,
-        #printable-qr-card h2,
-        #printable-qr-card h3,
-        #printable-qr-card p,
-        #printable-qr-card span,
-        #printable-qr-card strong {
-            display: none !important; 
-        }
+    /* 4. STYLE THE TOP TITLE (Now only visible on paper) */
+    .qr-print-title {
+        font-family: 'Segoe UI', sans-serif;
+        font-size: 26pt !important;
+        font-weight: 800;
+        color: #0077b6 !important;
+        margin-bottom: 15mm !important;
+        white-space: nowrap !important;
+        border: none !important;
+    }
 
-       
-        #printable-qr-card img {
-            width: 100% !important;
-            height: auto !important;
-            margin-top: 20mm; /* Space from top of paper */
-        }
+    /* 5. STYLE THE QR CODE IMAGE */
+    #fullSizeQR {
+        width: 90mm !important;
+        height: 90mm !important;
+        margin: 0 auto !important;
+        border: 1px solid #eee;
+        padding: 10px;
+    }
 
-    
+    /* 6. STYLE THE BOTTOM NAME */
+    #qr-modal-name {
+        font-family: 'Segoe UI', sans-serif;
+        font-size: 26pt !important;
+        font-weight: 700;
+        color: #102a43 !important;
+        margin-top: 15mm !important;
+        text-align: center;
+    }
+
+    /* 7. FORCE 1 PAGE ONLY & REMOVE MARGINS */
     @page {
+        size: portrait;
         margin: 0;
+    }
+
+    body {
+        margin: 0;
+        padding: 0;
     }
 }
 #rp-visual-badge h1 {

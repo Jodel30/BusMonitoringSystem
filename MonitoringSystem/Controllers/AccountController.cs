@@ -26,74 +26,47 @@ namespace MonitoringSystem.Controllers
         [HttpPost]
         public IActionResult Login(string username, string password, bool rememberMe)
         {
-            SystemAccount user = null;
-            bool usernameFound = false;
+           
+            var dbAccount = _context.Users.FirstOrDefault(u => u.Username == username);
 
-            // CHECK HARDCODED ACCOUNTS
-            if (username == "Admin" || username == "BusAide" || username == "PNHS")
+            
+            if (dbAccount != null)
             {
-                usernameFound = true;
-                if (password == "1234")
-                {
-                    
-                    if (username == "Admin") user = new SystemAccount { UserID = -1, FirstName = "Admin", LastName = "Chief", Role = "lgu", Username = "Admin", isActive = true };
-                    else if (username == "BusAide") user = new SystemAccount { UserID = -2, FirstName = "Ricardo", LastName = "Dalisay", Role = "driver", Username = "BusAide", isActive = true };
-                    else user = new SystemAccount { UserID = -3, FirstName = "Patao High", LastName = "Admin", Role = "school", Username = "PNHS", isActive = true };
-                }
-            }
-            else
-            {
-                //  CHECK DYNAMIC ACCOUNTS FROM THE 'Users' TABLE
-                var dbAccount = _context.Users.FirstOrDefault(u => u.Username == username);
-                if (dbAccount != null)
-                {
-                    usernameFound = true;
-                    if (dbAccount.Password == password)
-                    {
-                        user = dbAccount;
-                    }
-                }
-            }
-
-            // IF LOGIN DATA IS CORRECT, CHECK STATUS
-            if (user != null)
-            {
-                // BLOCK INACTIVE USERS
-                if (!user.isActive)
+                
+                if (!dbAccount.isActive)
                 {
                     ViewBag.Error = "Access Denied: Your account has been deactivated. Please contact the administrator.";
                     return View();
                 }
 
-                CurrentUser = user;
+                
+                bool isPasswordCorrect = BCrypt.Net.BCrypt.Verify(password, dbAccount.Password);
 
-                // SAVE LOGIN LOG
-                _context.ActivityLogs.Add(new ActivityLog
+                if (isPasswordCorrect)
                 {
-                    UserID = user.UserID,
-                    User = user.FullName,
-                    Role = user.Role.ToUpper(),
-                    Action = "Login Successful",
-                    LogDate = DateTime.Today,
-                    LogTime = DateTime.Now.TimeOfDay
-                });
+                    CurrentUser = dbAccount;
 
-                _context.SaveChanges();
+                    // SAVE LOGIN LOG
+                    _context.ActivityLogs.Add(new ActivityLog
+                    {
+                        UserID = dbAccount.UserID,
+                        User = dbAccount.FullName,
+                        Role = dbAccount.Role.ToUpper(),
+                        Action = "Login Successful",
+                        LogDate = DateTime.Today,
+                        LogTime = DateTime.Now.TimeOfDay
+                    });
+                    _context.SaveChanges();
 
-                if (user.Role == "lgu") return RedirectToAction("Index", "LguDashboard");
-                if (user.Role == "school") return RedirectToAction("SchoolAdmin", "SchoolDashboard");
-                if (user.Role == "driver") return RedirectToAction("Driver", "DriverDashboard");
+                    // REDIRECTS
+                    if (dbAccount.Role == "lgu") return RedirectToAction("Index", "LguDashboard");
+                    if (dbAccount.Role == "school") return RedirectToAction("SchoolAdmin", "SchoolDashboard");
+                    if (dbAccount.Role == "driver") return RedirectToAction("Driver", "DriverDashboard");
+                }
             }
 
-            // 4. ERROR HANDLING
-            if (!usernameFound)
-            {
-                ViewBag.Error = "The username entered does not match our records.";
-            }
-            else
-            {
-                ViewBag.Error = "The password you entered is incorrect. Please try again.";
-            }
+            
+            ViewBag.Error = "Invalid username or password. Please try again.";
 
             return View();
         }

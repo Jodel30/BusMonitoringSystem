@@ -61,10 +61,10 @@
                         <i class="fa-solid fa-calendar-days"></i>
                     </div>
                     <div class="info">
-                        <h3 style="color: rgba(255,255,255,0.7);">Schedules</h3>
+                        <h3>Schedules</h3>
                         <p style="color: white;">@Model.SchedulesList.Count</p>
                     </div>
-                    <i class="fa-solid fa-bus" style="position: absolute; right: -8px; bottom: -10px; font-size: 80px; color: white; "></i>
+                   
                 </div>
             </div>
         </section>
@@ -258,7 +258,8 @@
                                         <tr>
                                             <th>Date</th>
                                             <th>Trip ID</th>
-                                            <th>Time Scanned</th>
+                                            <th>Boarded Time</th>
+                                            <th>Dropped Off Time</th>
                                             <th>Entry Method</th>
                                         </tr>
                                     </thead>
@@ -287,7 +288,7 @@
                 <div class="icon-box blue"><i class="fa-solid fa-bus"></i></div>
                 <div class="insight-data">
                     <span class="label">Total Buses</span>
-                    <p style="color: #E8F5E9; font-size: 12px;">Click To see all Buses.</p>
+                    <p style="color: #E8F5E9; font-size: 12px;">Click to see all Buses.</p>
                     <p id="totalBusCount">@Model.BusesList.Count</p>
                 </div>
                
@@ -299,7 +300,7 @@
                     </div>
                 <div class="insight-data">
                     <span class="label">Active Drivers</span>
-                    <p style="color: #E8F5E9; font-size: 12px;">Click To see all Drivers.</p>
+                    <p style="color: #E8F5E9; font-size: 12px;">Click to see all Drivers.</p>
                     <p id="activeDriverCount">@Model.DriversList.Count</p>
                 </div>
         </div>
@@ -1024,7 +1025,12 @@
                         </div>
                     </div>
 
-                <form asp-action="RegisterAccount" asp-controller="LguDashboard" method="post" class="modern-form">
+                <form id="driverRegForm" asp-action="RegisterAccount" asp-controller="LguDashboard" method="post" class="modern-form">
+                    <div id="js-reg-error" class="login-alert" style="display:none; margin-bottom: 20px; background: #fff1f2; border: 1px solid #fecaca; color: #b91c1c; padding: 12px; border-radius: 12px; font-size: 13px;">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <span id="error-text"></span>
+                    </div>
+
                         <div class="form-grid">
                             <!-- COMMON FIELDS -->
                             <div class="form-group">
@@ -1065,12 +1071,25 @@
                         </div>
                         <div class="form-group">
                             <label>Username *</label>
-                            <input type="text" placeholder="e.g. jodel_admin" name="Username" required>
+                            <!-- ADDED: id="reg-username" and oninput="validateRegistration()" -->
+                            <input type="text" id="reg-username" name="Username" placeholder="e.g. jodel_admin" required oninput="validateRegistration()">
+
+                            <!-- THE MESSAGE BOX -->
+                            <small id="username-hint" style="color: #ef4444; font-size: 11px; display: none; margin-top: 5px; font-weight: 600;">
+                                <i class="fa-solid fa-circle-info"></i> Username must be at least 5 characters.
+                            </small>
                         </div>
-                            <div class="form-group full-width">
-                                <label>Account Password *</label>
-                                <input type="password" placeholder="••••••••" name="Password" required>
-                            </div>
+
+                        <div class="form-group full-width">
+                            <label>Account Password *</label>
+                            <!-- ADDED: id="reg-password" and oninput="validateRegistration()" -->
+                            <input type="password" id="reg-password" name="Password" placeholder="••••••••" required oninput="validateRegistration()">
+
+                            <!-- THE MESSAGE BOX -->
+                            <small id="password-hint" style="color: #ef4444; font-size: 11px; display: none; margin-top: 5px; font-weight: 600;">
+                                <i class="fa-solid fa-shield-halved"></i> Use 8+ chars, with Uppercase, Lowercase, and Number.
+                            </small>
+                        </div>
 
                         <div class="form-group">
                                     <label>Address</label>
@@ -1085,7 +1104,7 @@
 
                         <div class="form-footer">
                             <button type="reset" class="btn-secondary" onclick="closeModal()">Cancel</button>
-                            <button type="submit" class="btn-primary-form">Create Account</button>
+                            <button type="submit" id="reg-submit-btn" class="btn-primary-form">Create Account</button>
                         </div>
                     </form>
                 </div>
@@ -1182,9 +1201,17 @@
                                 <option value="false">Inactive</option>
                             </select>
                         </div>  
-                        <div class="form-group" style="margin-bottom:20px;">
-                            <label>New Password</label>
-                            <input type="password" name="NewPassword" placeholder="Leave blank to keep current password">
+                        <div class="form-group" style="margin-bottom:15px;">
+                            <label>New Password (Optional)</label>
+                            
+                            <input type="password" name="NewPassword" id="upd-new-password"
+                                   placeholder="Leave blank to keep current"
+                                   oninput="validateUpdateForm()">
+
+                           
+                            <small id="upd-pass-hint" style="color: #ef4444; font-size: 11px; display: none; margin-top: 5px; font-weight: 600;">
+                                <i class="fa-solid fa-shield-halved"></i> Must be 8+ chars, with Uppercase, Lowercase, and Number.
+                            </small>
                         </div>
 
                         <button type="submit" class="btn-primary-form" style="background:#1e293b; width:100%;">Save Changes</button>

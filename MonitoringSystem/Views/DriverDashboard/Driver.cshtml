@@ -24,7 +24,7 @@ Layout = null;
                 <li onclick="switchSection('onboard')"><i class="fas fa-users"></i> On-Board Students</li>
                 <li style="color: #ff4d4d; margin-top: 50px;">
                     <a href="javascript:void(0)" onclick="confirmSignOut()"  title="Logout" style="color: #ff4d4d; margin-top: 50px; text-decoration: none;">
-                        <i class="fas fa-sign-out-alt"></i> Logout
+                        <i class="fas fa-sign-out-alt"></i> Log out
                     </a>
                 </li>
             </ul>
@@ -127,7 +127,7 @@ Layout = null;
                                Boarding Scan
                             </button>
                             <button class="btn-main" id="dropoff-btn" onclick="startScanner('dropoff')" style="flex: 1; background: #0891b2;">
-                                Drop-off Scan
+                                Drop-OFF Scan
                             </button>
                         </div>
                         <button class="btn-main" id="stop-btn" style="display:none; background: #e74c3c;" onclick="stopScanner()">
@@ -171,7 +171,7 @@ Layout = null;
 
                         <!-- Button 2: Go back to "Tap to Scan" screen -->
                         <button class="btn-end-trip" style="border-color: #94a3b8; color: #64748b; margin-top:0;" onclick="resetScanner()">
-                            <i class="fa-solid fa-arrow-left" style="margin-right:10px;"></i> Back to Home
+                            <i class="fa-solid fa-arrow-left" style="margin-right:10px;"></i> Back
                         </button>
                     </div>
                 </div>
@@ -200,7 +200,6 @@ Layout = null;
                             </select>
                         </div>
 
-                        <!-- FIXED: Button starts with 'opacity: 0.5' and 'pointer-events: none' -->
                         <button class="btn-check"
                                 id="btn-@student.StudentLRN"
                                 disabled
@@ -323,13 +322,13 @@ Layout = null;
             </div>
 
             <h3 style="color:#102a43; margin:0 0 10px; font-weight:800; font-size:20px;">Sign Out?</h3>
-            <p style="color:#64748b; font-size:14px; line-height:1.5; margin-bottom:25px;">Are you sure you want to end your current session and exit?</p>
+            <p style="color:#64748b; font-size:14px; line-height:1.5; margin-bottom:25px;">Are you sure you want to Log Out?</p>
 
             <div style="display:flex; flex-direction:column; gap:12px; width:100%;">
                 <!-- Logout Action -->
                 <button onclick="window.location.href='/Account/Login'"
                         style="width:100%; padding:15px; border:none; border-radius:15px; background:#ef4444; color:white; font-weight:800; font-size:16px; cursor:pointer;">
-                    Yes, Sign Out
+                    Yes, Log Out
                 </button>
 
                 <!-- Cancel Action -->

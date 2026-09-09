@@ -5,6 +5,7 @@ let tripIdCounter = 1;
 let currentTripId = "";
 let currentShift = "";
 let dbTripId = 0;
+let currentBusCapacity = 0;
 let currentScanMode = "boarding";
 function toggleMenu() {
     document.getElementById('sidebar').classList.toggle('active');
@@ -61,26 +62,21 @@ function closeStartModal() {
 }
 
 async function handleStart() {
-    // 1. Get the selected Bus ID from the new dropdown
     const busSelect = document.getElementById('start-bus-id');
     const selectedBusId = busSelect ? busSelect.value : null;
 
-    // 2. Validation: Don't let the trip start without a bus
     if (!selectedBusId || selectedBusId === "") {
         showSystemAlert('error', 'Selection Required', 'Please select a vehicle before starting the trip.');
         return;
     }
 
     console.log("Initializing trip in database for Bus ID:", selectedBusId);
-
     const hour = new Date().getHours();
     currentShift = (hour < 12) ? "AM" : "PM";
 
-    // 3. FETCH: Include BusID in the payload
     fetch('/DriverDashboard/InitializeTrip', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        // ADDED: BusID is now sent to the C# Controller
         body: JSON.stringify({
             TripSchedule: currentShift,
             BusID: parseInt(selectedBusId)
@@ -89,12 +85,18 @@ async function handleStart() {
         .then(res => res.json())
         .then(result => {
             if (result.success) {
-                // Trigger your offline cache update
                 updateOfflineDatabase();
 
-                // --- THE MASTER FIX (STAYED THE SAME) ---
+                // --- THE MASTER FIX FOR CAPACITY ---
                 dbTripId = result.dbTripID;
+
+                // 1. Capture the capacity returned by the server (fallback to 50 if missing)
+                currentBusCapacity = result.busCapacity || 50;
+
                 currentTripId = "TRP-" + String(dbTripId).padStart(3, '0');
+
+                // 2. Update the counter UI immediately to show "0 / 50"
+                updateCounterUI(0);
 
                 // Update UI Displays
                 const idDisplay = document.getElementById('active-trip-id-display');
@@ -103,7 +105,6 @@ async function handleStart() {
                 const banner = document.getElementById('main-title');
                 if (banner) banner.classList.add('hide-banner');
 
-                // Switch UI States
                 document.getElementById('trip-idle-state').style.display = 'none';
                 document.getElementById('active-scanner-ui').style.display = 'block';
 
@@ -111,9 +112,8 @@ async function handleStart() {
 
                 // Reset local counters
                 currentBoardedCount = 0;
-                updateCounterUI(0);
 
-                console.log("Trip successfully linked to SQL ID: " + dbTripId + " and Bus: " + selectedBusId);
+                console.log(`Trip ${dbTripId} linked. Capacity: ${currentBusCapacity}`);
             } else {
                 showSystemAlert('error', 'Database Error', result.message || 'Could not start trip.');
             }
@@ -159,14 +159,23 @@ async function startScanner(mode) {
 const OFFLINE_DB_KEY = "stms_student_cache";
 const OFFLINE_SCANS_KEY = "stms_pending_scans";
 
-// 1. RUN THIS WHEN THE DRIVER LOGS IN (While they have Wi-Fi at the station)
-// 1. Download the student list to the phone's memory
+
 function updateOfflineDatabase() {
     fetch('/DriverDashboard/GetOfflineDatabase')
         .then(res => res.json())
         .then(data => {
             localStorage.setItem('stms_student_cache', JSON.stringify(data));
-            console.log("Offline Database Updated: " + data.length + " students ready.");
+
+            // --- THE PHOTO FIX: Pre-download all photos for offline use ---
+            console.log("Caching photos for offline use...");
+            data.forEach(student => {
+                if (student.photo) {
+                    const img = new Image();
+                    img.src = student.photo; // This "tricks" the browser into saving the file
+                }
+            });
+
+            console.log("Offline Database and Photos ready.");
         });
 }
 
@@ -196,25 +205,37 @@ function onScanSuccess(decodedText) {
         stopScanner();
     }
 
-    // --- 1. EXTRACT LRN ---
+    
     let lrn = decodedText.includes('LRN:') ? decodedText.split('LRN:')[1].split('|')[0] : decodedText;
     lrn = lrn.trim();
 
-    console.log("Extracted LRN:", lrn);
+    
+    if (currentScanMode === "boarding" && currentBoardedCount >= currentBusCapacity) {
+        const confirmMsg = `Bus capacity (${currentBusCapacity}) has been reached. Do you still want to board this student?`;
 
-    // --- 2. CHECK CONNECTION ---
+        
+        showSystemAlert('confirm', 'Bus Overloaded', confirmMsg, function () {
+           
+            executeScanLogic(lrn, decodedText);
+        });
+        return; // Pause here
+    }
+
+    // 3. Normal Flow (If not full or if it's a Drop-off)
+    executeScanLogic(lrn, decodedText);
+}
+
+// Helper to contain the actual Online/Offline processing
+function executeScanLogic(lrn, decodedText) {
     if (navigator.onLine) {
-        console.log("Processing Boarding: ONLINE");
-
-       
+        // --- ONLINE MODE ---
         fetch(`/SchoolDashboard/GetStudentData?lrn=${encodeURIComponent(decodedText.trim())}&tripId=${dbTripId}&mode=${currentScanMode}`)
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    processBoarding(lrn, data);
+                    processBoarding(lrn, data); // Includes photo from server
                     recordScanToBackend(lrn);
                 } else {
-                    // This triggers if the student is ALREADY scanned for this trip
                     showSystemAlert('error', 'Boarding Denied', data.message);
                     resetScanner();
                 }
@@ -222,85 +243,91 @@ function onScanSuccess(decodedText) {
                 showSystemAlert('error', 'Connection Error', 'Please check server connection.');
             });
     } else {
-        console.log("Processing Boarding: OFFLINE");
-
-        // --- THE OFFLINE DOUBLE-SCAN FIX ---
-        // 1. Check if the student is already in the OFFLINE queue (waiting to sync)
-        const pendingScans = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
-        const alreadyInQueue = pendingScans.some(s => s.lrn === lrn || s.lrn === decodedText.trim());
-
-        if (alreadyInQueue) {
-            showSystemAlert('error', 'Already Scanned', 'Student is already recorded in the offline queue.');
-            resetScanner();
-            return; // STOP HERE
-        }
-
-        // 2. Normal Offline Search in Cache
+        // --- OFFLINE MODE ---
         const localDb = JSON.parse(localStorage.getItem('stms_student_cache') || "[]");
         const scannedText = lrn.toString().trim();
 
+        // Search for student in phone memory
         const student = localDb.find(s =>
             (s.lrn && s.lrn.toString() === scannedText) ||
             (s.qr && s.qr.toString() === scannedText)
         );
 
         if (student) {
-            console.log("Student found in cache:", student.name);
-            const mappedData = {
+            // THE FIX: Ensure all data (including photo) is passed to the UI
+            const offlineData = {
                 name: student.name,
-                photo: student.photo,
+                photo: student.photo, // Path to the cached image
                 level: student.level,
                 id: student.id,
                 address: student.address
             };
-            processBoarding(student.lrn, mappedData);
-            saveScanForLaterSync(student.lrn);
-            showSystemAlert('success', 'Offline Boarding', 'Verified via local cache.');
+
+            processBoarding(student.lrn, offlineData); // Show photo on screen
+            saveScanForLaterSync(student.lrn); // Save scan event
+
+            const alertTitle = (currentScanMode === "dropoff") ? "Offline Drop-off" : "Offline Boarding";
+            showSystemAlert('success', alertTitle, "Verified via local cache.");
         } else {
             showSystemAlert('error', 'Offline Error', 'Student ID not recognized offline.');
             resetScanner();
         }
     }
 }
-
-
 function processBoarding(lrn, data) {
-    
     const manualItem = document.querySelector(`.student-item[data-lrn="${lrn}"]`);
-    if (manualItem) manualItem.style.display = 'none';
 
-   
-    addToOnBoardList(data);
+    if (currentScanMode === "dropoff") {
+        // --- DROP OFF LOGIC ---
+        if (manualItem) manualItem.style.display = 'flex';
 
-    
+        const onboardCards = document.querySelectorAll('.onboard-student-card');
+        onboardCards.forEach(card => {
+            // Find the specific student in the live list and remove them
+            if (card.innerText.includes(data.name)) {
+                card.style.transition = "0.3s";
+                card.style.opacity = "0";
+                // We wait for the fade out, then remove from DOM
+                setTimeout(() => {
+                    card.remove();
+                    updateCounterUI(); // Recalculate count after removal
+                }, 300);
+            }
+        });
+    } else {
+        // --- BOARDING LOGIC ---
+        if (manualItem) manualItem.style.display = 'none';
+
+        // Add student to the visual list
+        addToOnBoardList(data);
+
+        // Recalculate count immediately
+        updateCounterUI();
+    }
+
+    // 2. Update the Success Screen Info
     document.getElementById('scanned-name').innerText = data.name;
     document.getElementById('scanned-photo').src = data.photo || '/lib/default-avatar.png';
     document.getElementById('scanned-level').innerText = data.level;
     document.getElementById('scanned-id').innerText = "ID: " + (data.id || "N/A");
     document.getElementById('scanned-address').innerText = data.address || "No Address Provided";
 
-   
+    // 3. Update the Success Badge look
     const badge = document.getElementById('success-badge');
     if (currentScanMode === "dropoff") {
-        // Change to "Dropped Off" look
         badge.innerHTML = '<i class="fa-solid fa-person-walking-arrow-right"></i> DROPPED OFF';
-        badge.style.background = "#e0f2fe"; 
-        badge.style.color = "#0369a1";      
+        badge.style.background = "#e0f2fe";
+        badge.style.color = "#0369a1";
     } else {
-        // Reset to "Boarding Recorded" look
         badge.innerHTML = '<i class="fas fa-check-circle"></i> BOARDING RECORDED';
-        badge.style.background = "#dcfce7"; 
-        badge.style.color = "#15803d";      
+        badge.style.background = "#dcfce7";
+        badge.style.color = "#15803d";
     }
 
-   
+    // 4. Switch to Success Screen
     document.getElementById('active-scanner-ui').style.display = 'none';
     document.getElementById('scan-success').style.display = 'block';
-
-    // 5. Update the "0" to "1" counter
-    updateCounterUI();
 }
-
 // --- HELPER: QUEUE SCANS WHEN OFFLINE ---
 
 function saveScanForLaterSync(lrn) {
@@ -312,7 +339,8 @@ function saveScanForLaterSync(lrn) {
     pending.push({
         lrn: lrn,
         tripId: currentIdToSave,
-        time: new Date().toISOString()
+        time: new Date().toISOString(),
+        mode: currentScanMode
     });
     localStorage.setItem('stms_pending_scans', JSON.stringify(pending));
     console.log("Record queued for Trip ID:", currentIdToSave);
@@ -345,16 +373,27 @@ async function syncNow() {
 
 function updateCounterUI() {
     const list = document.getElementById('onboardList');
-    // We look for every student card currently in the list
+
+    
     const totalOnScreen = list.querySelectorAll('.onboard-student-card').length;
 
     const activeEl = document.getElementById('active-live-count');
     const successEl = document.getElementById('success-live-count');
+    const successTotalBoarded = document.getElementById('success-total-boarded-text'); // The label at the top of success screen
 
-    if (activeEl) activeEl.innerText = totalOnScreen;
-    if (successEl) successEl.innerText = totalOnScreen;
+    
+    const counterText = `${totalOnScreen} / ${currentBusCapacity}`;
 
-    // Sync the global variable so "End Trip" shows the same number
+   
+    if (activeEl) activeEl.innerText = counterText;
+    if (successEl) successEl.innerText = counterText;
+
+    
+    if (successTotalBoarded) {
+        successTotalBoarded.innerHTML = `Total Boarded: <strong>${totalOnScreen}</strong>`;
+    }
+
+    
     currentBoardedCount = totalOnScreen;
 }
 // --- COUNTER LOGIC: SYNC WITH BACKEND ---
@@ -505,44 +544,39 @@ async function stopScanner() {
     const endTripBtn = document.querySelector('.btn-end-trip');
     if (endTripBtn) endTripBtn.style.display = 'block';
 }
+
+// FUNCTION 1: Jumps straight back to the camera using the SAME mode
 function scanNextNow() {
-    // 1. Hide the success screen
-    document.getElementById('scan-success').style.display = 'none';
-
-    // 2. Show the scanner interface
-    document.getElementById('active-scanner-ui').style.display = 'block';
-
-    // 3. Automatically trigger the camera start
-    startScanner();
-}
-function resetScanner() {
-    // 1. Hide the banner
-    const banner = document.getElementById('main-title');
-    if (banner) {
-        banner.style.display = 'none';
-    }
-
     
     document.getElementById('scan-success').style.display = 'none';
 
    
     document.getElementById('active-scanner-ui').style.display = 'block';
+
+   
+    console.log("Scanning next student in mode:", currentScanMode);
+    startScanner(currentScanMode);
+}
+
+
+function resetScanner() {
+    // Hide the banner
+    const banner = document.getElementById('main-title');
+    if (banner) banner.style.display = 'none';
+
+    // Switch screens
+    document.getElementById('scan-success').style.display = 'none';
+    document.getElementById('active-scanner-ui').style.display = 'block';
     document.getElementById('scanner-ui').style.display = 'block';
 
-   
+    // Show the two choice buttons again
     document.getElementById('static-frame').style.display = 'flex';
-
-   
-    const startBtn = document.getElementById('start-btn');
-    if (startBtn) startBtn.style.display = 'none';
-
-   
     const btnGroup = document.getElementById('start-buttons-group');
-    if (btnGroup) {
-        btnGroup.style.display = 'flex';
-    }
+    if (btnGroup) btnGroup.style.display = 'flex';
 
-    // Ensure camera feed and stop button are hidden
+    // Stop camera hardware
+    if (html5QrCode) stopScanner();
+
     document.getElementById('reader').style.display = 'none';
     document.getElementById('stop-btn').style.display = 'none';
 }

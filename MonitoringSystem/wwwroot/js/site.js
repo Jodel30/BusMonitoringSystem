@@ -234,6 +234,7 @@ function viewStudentInfo(photo, name, lrn, grade, section, address, parent, cont
                                     <td>${log.date}</td>
                                     <td><span class="id-tag">${log.tripId}</span></td>
                                     <td style="font-weight:700; color:#0077b6;">${log.scanTime}</td>
+                                      <td style="font-weight:700; color:#0891b2;">${log.dropTime}</td>
                                     <td>
                                         <span class="status" style="font-size:10px; padding:4px 10px; border-radius:50px; font-weight:800; ${badgeStyle}">
                                             ${log.status}
@@ -583,30 +584,32 @@ function reviewLowUsage(lrn) {
 }
 /* --- UPDATED VIEW ACCOUNT DETAILS (8 Parameters) --- */
 function viewAccountDetails(name, user, role, address, schoolId, contact, email, password) {
-    // 1. Debugging: Press F12 in browser to see if data arrives
+   
     console.log("Opening details for:", name);
 
-    // 2. Map the 8 parameters to the HTML IDs
-    // We use (val || "N/A") to prevent the 'undefined' error
+    
     document.getElementById('acc-display-name').innerText = name || "User";
     document.getElementById('acc-username').innerText = "@" + (user || "unknown");
-    document.getElementById('acc-password').innerText = password || "********";
+
+   
+    document.getElementById('acc-password').innerText = "••••••••";
+
     document.getElementById('acc-contact').innerText = contact || "N/A";
     document.getElementById('acc-email').innerText = email || "N/A";
     document.getElementById('acc-address').innerText = address || "N/A";
 
-    // 3. Target the conditional containers
+    
     const schoolIdContainer = document.getElementById('acc-school-id-container');
     const emailContainer = document.getElementById('acc-email-container');
     const addressContainer = document.getElementById('acc-address-container');
     const roleBadge = document.getElementById('acc-display-role');
 
-    // 4. Reset visibility before applying logic
+    
     if (schoolIdContainer) schoolIdContainer.style.display = 'none';
     if (emailContainer) emailContainer.style.display = 'none';
     if (addressContainer) addressContainer.style.display = 'block';
 
-    // 5. Logic based on Role
+    
     if (role === 'lgu') {
         roleBadge.innerText = "LGU SUPERVISOR";
         roleBadge.style.background = "#fee2e2";
@@ -629,7 +632,7 @@ function viewAccountDetails(name, user, role, address, schoolId, contact, email,
         roleBadge.style.color = "#475569";
     }
 
-    // 6. Open Modal
+    
     document.getElementById('accountInfoOverlay').classList.add('active');
     document.body.style.overflow = 'hidden';
 }
@@ -1158,4 +1161,82 @@ function confirmDeleteDriver(id, name) {
 
     modal.style.display = 'flex';
     modal.classList.add('active');
+}
+function validateRegistration() {
+    
+    const userField = document.getElementById('reg-username');
+    const passField = document.getElementById('reg-password');
+    const userHint = document.getElementById('username-hint');
+    const passHint = document.getElementById('password-hint');
+    const submitBtn = document.getElementById('reg-submit-btn');
+
+    
+    const isUserValid = userField.value.length >= 5;
+    const passValue = passField.value;
+    const isPassValid = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(passValue);
+
+    
+    if (userField.value.length > 0 && !isUserValid) {
+        userHint.style.display = 'block';
+        userField.style.borderColor = '#ef4444';
+    } else {
+        userHint.style.display = 'none';
+        userField.style.borderColor = '#e2e8f0';
+    }
+
+    // 4. Logic for Password Message
+    if (passValue.length > 0 && !isPassValid) {
+        passHint.style.display = 'block';
+        passField.style.borderColor = '#ef4444';
+    } else {
+        passHint.style.display = 'none';
+        passField.style.borderColor = '#e2e8f0';
+    }
+
+    // 5. UNLOCK BUTTON: Only if both are 100% correct
+    if (isUserValid && isPassValid) {
+        submitBtn.style.opacity = "1";
+        submitBtn.style.pointerEvents = "auto";
+        submitBtn.style.background = "#0077b6"; // Bright Blue
+    } else {
+        submitBtn.style.opacity = "0.5";
+        submitBtn.style.pointerEvents = "none";
+        submitBtn.style.background = "#94a3b8"; // Grey
+    }
+}
+function validateUpdateForm() {
+    const passInput = document.getElementById('upd-new-password');
+    const hint = document.getElementById('upd-pass-hint');
+    const btn = document.getElementById('upd-submit-btn');
+    const passValue = passInput.value;
+
+    // 1. Regex Rule: 8+ chars, 1 Upper, 1 Lower, 1 Number
+    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+    const isValid = regex.test(passValue);
+
+    // 2. Logic: If empty, it's valid (keep old pass). If typing, check regex.
+    if (passValue.length === 0) {
+        // Safe to save (no password change)
+        hint.style.display = 'none';
+        passInput.style.borderColor = '#e2e8f0';
+        btn.disabled = false;
+        btn.style.opacity = "1";
+        btn.style.pointerEvents = "auto";
+    }
+    else if (!isValid) {
+        // Invalid password attempt - LOCK BUTTON
+        hint.style.display = 'block';
+        passInput.style.borderColor = '#ef4444';
+        btn.disabled = true;
+        btn.style.opacity = "0.5";
+        btn.style.pointerEvents = "none";
+    }
+    else {
+        // Strong password entered - UNLOCK BUTTON
+        hint.style.display = 'none';
+        passInput.style.borderColor = '#10b981'; // Success Green
+        btn.disabled = false;
+        btn.style.opacity = "1";
+        btn.style.pointerEvents = "auto";
+    }
 }

@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using MonitoringSystem.Data;
 using MonitoringSystem.Models;
+using BCrypt.Net;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,7 +26,7 @@ namespace MonitoringSystem.Controllers
 
             foreach (var s in students)
             {
-                // 1. Calculate LIVE trip counts
+                
                 int tripCount = allActivities.Count(act => act.StudentID == s.StudentID);
                 s.WeeklyTripCount = tripCount;
 
@@ -188,10 +189,34 @@ namespace MonitoringSystem.Controllers
         {
             if (model != null)
             {
+                
+                if (model.Password.Length < 8)
+                {
+                    TempData["RegError"] = "Security Error: Password must be at least 8 characters long.";
+                    return Redirect(Url.Action("Index") + "#user");
+                }
+
+                
+                var hasNumber = new System.Text.RegularExpressions.Regex(@"[0-9]+");
+                var hasUpperChar = new System.Text.RegularExpressions.Regex(@"[A-Z]+");
+                var hasLowerChar = new System.Text.RegularExpressions.Regex(@"[a-z]+");
+
+                if (!hasNumber.IsMatch(model.Password) || !hasUpperChar.IsMatch(model.Password) || !hasLowerChar.IsMatch(model.Password))
+                {
+                    TempData["RegError"] = "Security Error: Password must contain an Uppercase letter, a Lowercase letter, and a Number.";
+                    return Redirect(Url.Action("Index") + "#user");
+                }
+
+               
+                model.Password = BCrypt.Net.BCrypt.HashPassword(model.Password);
+
                 _context.Users.Add(model);
                 _context.SaveChanges();
+
+                TempData["RegSuccess"] = "Account for " + model.FirstName + " created successfully!";
                 return Redirect(Url.Action("Index") + "#user");
             }
+
             return RedirectToAction("Index");
         }
 
@@ -205,9 +230,18 @@ namespace MonitoringSystem.Controllers
                 account.isActive = isActive;
                 if (!string.IsNullOrWhiteSpace(NewPassword))
                 {
-                    account.Password = NewPassword;
+                    bool isStrong = System.Text.RegularExpressions.Regex.IsMatch(NewPassword, @"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$");
+
+                    if (!isStrong)
+                    {
+                        TempData["UpdateError"] = "New password does not meet security requirements.";
+                        return Redirect(Url.Action("Index") + "#user");
+                    }
+
+                    account.Password = BCrypt.Net.BCrypt.HashPassword(NewPassword);
                 }
                 _context.SaveChanges();
+                TempData["UpdateSuccess"] = "Credentials updated successfully.";
             }
             return Redirect(Url.Action("Index") + "#user");
         }
@@ -223,7 +257,7 @@ namespace MonitoringSystem.Controllers
             return Json(new { success = true });
         }
 
-        //  SAVE THE DRIVER TO DATABASE
+        
         [HttpPost]
         public IActionResult RegisterDriver(Driver model)
         {
