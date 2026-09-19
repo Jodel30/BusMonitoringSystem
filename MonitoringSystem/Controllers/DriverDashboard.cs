@@ -226,23 +226,19 @@ namespace MonitoringSystem.Controllers
                 foreach (var item in scans)
                 {
                     string cleanInput = item.lrn.Trim();
+
+                    // 1. Find Student (via LRN or QR)
                     var student = _context.Students.FirstOrDefault(s => s.StudentLRN == cleanInput)
                        ?? _context.Students.FirstOrDefault(s => _context.QRCodes.Any(q => q.QRCodeValue == cleanInput && q.QRCodeID == s.QRCodeID));
 
                     if (student != null)
                     {
-                        // Parse Time safely
                         DateTime scanDateTime;
-                        if (!DateTime.TryParse(item.time, out scanDateTime))
-                        {
-                            scanDateTime = DateTime.Now;
-                        }
+                        if (!DateTime.TryParse(item.time, out scanDateTime)) scanDateTime = DateTime.Now;
 
-                        // --- THE DUAL MODE FIX ---
-
+                        // 2. BOARDING MODE
                         if (item.mode == "boarding")
                         {
-                            // 1. Check if already boarded to prevent duplicates
                             bool alreadyExists = _context.TransportActivities.Any(a =>
                                 a.StudentID == student.StudentID && a.TripID == item.tripId);
 
@@ -252,33 +248,35 @@ namespace MonitoringSystem.Controllers
                                 {
                                     StudentID = student.StudentID,
                                     TripID = item.tripId,
-                                    EntryMethod = "Offline-QR",
+                                    // THE FIX: Use "Manual" if isManual is true, otherwise "Offline-QR"
+                                    EntryMethod = item.isManual ? "Manual" : "Offline-QR",
                                     Time = scanDateTime.TimeOfDay,
-                                    ManualCheckInReason = "N/A"
+                                    ManualCheckInReason = item.isManual ? item.reason : "N/A"
                                 };
                                 _context.TransportActivities.Add(newActivity);
 
-                               
-                                _context.SaveChanges();
+                                // Increment manual counter if needed
+                                if (item.isManual) student.ManualCheckInCount++;
+
                                 count++;
                             }
                         }
+                        // 3. DROP-OFF MODE
                         else if (item.mode == "dropoff")
                         {
-                            
                             var existing = _context.TransportActivities.FirstOrDefault(a =>
                                 a.StudentID == student.StudentID && a.TripID == item.tripId);
 
                             if (existing != null && existing.DropOffTime == null)
                             {
                                 existing.DropOffTime = scanDateTime.TimeOfDay;
-                                _context.SaveChanges();
                                 count++;
                             }
                         }
                     }
                 }
 
+                _context.SaveChanges();
                 return Json(new { success = true, count = count, message = "Database synced." });
             }
             catch (Exception ex)
@@ -292,6 +290,8 @@ namespace MonitoringSystem.Controllers
             public int tripId { get; set; }
             public string time { get; set; }
             public string mode { get; set; }
+            public bool isManual { get; set; }
+            public string reason { get; set; }
         }
     }
 }

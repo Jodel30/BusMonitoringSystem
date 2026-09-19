@@ -53,19 +53,21 @@ namespace MonitoringSystem.Models
         {
             get
             {
+                if (AbsenceAlertResolved) return false; 
+
                 if (DateTime.TryParse(LastBoardingDate, out DateTime lastSeen))
                 {
-                    return (DateTime.Now - lastSeen).TotalDays >= 30 && !AbsenceAlertResolved && Status == "Active";
+                    return (DateTime.Now - lastSeen).TotalDays >= 30 && Status == "Active";
                 }
                 if (DateTime.TryParse(DateRegistered.ToString(), out DateTime regDate))
                 {
-                    return (DateTime.Now - regDate).TotalDays >= 30 && string.IsNullOrEmpty(LastBoardingDate) && !AbsenceAlertResolved && Status == "Active";
+                    return (DateTime.Now - regDate).TotalDays >= 30 && string.IsNullOrEmpty(LastBoardingDate) && Status == "Active";
                 }
                 return false;
             }
         }
 
-        
+
         [NotMapped]
         public bool IsLowUsage { get; set; } = false;
 

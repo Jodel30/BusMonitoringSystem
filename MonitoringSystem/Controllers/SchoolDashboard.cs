@@ -23,56 +23,53 @@ namespace MonitoringSystem.Controllers
         {
             var students = _context.Students.ToList();
 
-            
+            // 1. SYNC ALERTS
             foreach (var s in students)
             {
-                // Alert: 1-Year Review
                 if (s.NeedsUpdate)
                     CreateNotificationIfNotExists(s.StudentID, "Grade Level Update Due");
-
-                // Alert: Frequent Manual Boarding
                 if (s.NeedsNewQR)
                     CreateNotificationIfNotExists(s.StudentID, "ID Replacement Suggested");
-
-                // Alert: 30+ Day Absence
                 if (s.IsLongAbsence)
                     CreateNotificationIfNotExists(s.StudentID, "Absence Review Required");
             }
             _context.SaveChanges();
 
-           
+            // 2. FETCH UNREAD NOTIFICATIONS
             var dbNotifs = _context.Notifications
                 .Where(n => !n.isRead)
-                .OrderByDescending(n => n.Date)
                 .ToList();
 
-           
+            // --- THE FIX: COUNT UNIQUE STUDENTS PER CATEGORY ---
+            // Instead of counting 'n' (rows), we get the distinct StudentIDs for each type
+            int reviewCount = dbNotifs.Where(n => n.NotificationType == "Grade Level Update Due")
+                                     .Select(n => n.StudentID).Distinct().Count();
+
+            int qrCount = dbNotifs.Where(n => n.NotificationType == "ID Replacement Suggested")
+                                  .Select(n => n.StudentID).Distinct().Count();
+
+            int absCount = dbNotifs.Where(n => n.NotificationType == "Absence Review Required")
+                                   .Select(n => n.StudentID).Distinct().Count();
+
+            // 3. Prepare ViewModel
             var viewModel = new SchoolAdminViewModel
             {
                 Students = students.OrderByDescending(s => s.StudentID).ToList(),
                 TripLogs = _context.Trips
-                .Include(t => t.Bus)
-                .ThenInclude(b => b.Driver)
-                .OrderByDescending(t => t.TripID)
-                .ToList(),
+                    .Include(t => t.Bus)
+                    .ThenInclude(b => b.Driver)
+                    .OrderByDescending(t => t.TripID)
+                    .ToList(),
                 Notifications = dbNotifs
             };
 
-            
-            int reviewCount = dbNotifs.Count(n => n.NotificationType == "Grade Level Update Due");
-            int qrCount = dbNotifs.Count(n => n.NotificationType == "ID Replacement Suggested");
-            int absCount = dbNotifs.Count(n => n.NotificationType == "Absence Review Required");
-
-            // Second, calculate how many active BOXES will show up in the modal
+            // 4. Update ViewBags
             int categoryCount = 0;
             if (reviewCount > 0) categoryCount++;
             if (qrCount > 0) categoryCount++;
             if (absCount > 0) categoryCount++;
 
-           
             ViewBag.TotalAlerts = categoryCount;
-
-           
             ViewBag.ReviewCount = reviewCount;
             ViewBag.QrCount = qrCount;
             ViewBag.AbsenceCount = absCount;
@@ -386,7 +383,7 @@ namespace MonitoringSystem.Controllers
 
                 foreach (var n in relatedNotifs) n.isRead = true;
 
-                
+                student.AbsenceAlertResolved = true;
 
                 _context.SaveChanges();
                 return Json(new { success = true });

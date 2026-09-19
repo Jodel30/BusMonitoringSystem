@@ -127,10 +127,21 @@ body {
 
 .search-container {
     position: sticky;
-    top: -20px;
-    background: #f0f7ff;
+    top: 0;
+    width: 100%; 
     padding: 10px 0;
     z-index: 5;
+}
+
+#studentSearch {
+    width: 100%; 
+    padding: 12px 15px;
+    border-radius: 12px;
+    border: 1px solid #dce7f1;
+    outline: none;
+    box-sizing: border-box; 
+    font-size: 14px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
 }
 
     .search-container input {

@@ -330,18 +330,21 @@ function processBoarding(lrn, data) {
 }
 // --- HELPER: QUEUE SCANS WHEN OFFLINE ---
 
-function saveScanForLaterSync(lrn) {
+// Add 'reason' and 'mode' to the parameters list
+function saveScanForLaterSync(lrn, reason, mode) {
     let pending = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
 
-    // Ensure we use the REAL numeric ID from the database
     const currentIdToSave = dbTripId;
 
     pending.push({
         lrn: lrn,
         tripId: currentIdToSave,
         time: new Date().toISOString(),
-        mode: currentScanMode
+        mode: mode, // Use the mode passed as a parameter
+        isManual: (reason !== 'N/A' && reason !== ''),
+        reason: reason || 'N/A'
     });
+
     localStorage.setItem('stms_pending_scans', JSON.stringify(pending));
     console.log("Record queued for Trip ID:", currentIdToSave);
 }
@@ -604,92 +607,137 @@ function filterStudents() {
     });
 }
 // 1. UNLOCK THE BUTTON WHEN A REASON IS CHOSEN
+
 function enableBoardButton(selectEl) {
     const studentItem = selectEl.closest('.student-item');
-    const button = studentItem.querySelector('.btn-check');
+    const boardBtn = studentItem.querySelector('.board-btn'); // Target only the Board button
 
     if (selectEl.value !== "") {
-        button.disabled = false; // THIS IS THE KEY FIX
-        button.style.opacity = "1";
-        button.style.pointerEvents = "auto";
-        button.style.background = "#0077b6";
+        boardBtn.disabled = false;
+        boardBtn.style.opacity = "1";
+        boardBtn.style.pointerEvents = "auto";
+        boardBtn.style.background = "#0077b6";
     } else {
-        button.disabled = true;
-        button.style.opacity = "0.5";
-        button.style.pointerEvents = "none";
+        boardBtn.disabled = true;
+        boardBtn.style.opacity = "0.5";
+        boardBtn.style.pointerEvents = "none";
     }
 }
 
-// 2. HANDLE BOARDING
-function handleManualBoarding(btn, lrn, name, level, photo) {
-    // CHANGE: Check dbTripId (the number) instead of the text string
-    if (btn.disabled || !dbTripId || dbTripId === 0) {
-        alert("Please start a trip first!");
+// 2. HANDLE BOARDING & DROP-OFF
+function handleManualAction(btn, lrn, name, level, photo, mode) {
+    if (!dbTripId || dbTripId === 0) {
+        showSystemAlert('error', 'Trip Error', 'Please start a trip first!');
         return;
     }
 
-    const selectEl = btn.closest('.student-item').querySelector('.manual-reason-select');
+    const studentItem = btn.closest('.student-item');
+    const selectEl = studentItem.querySelector('.manual-reason-select');
+    const boardBtn = studentItem.querySelector('.board-btn');
+    const dropBtn = studentItem.querySelector('.dropoff-btn');
     const reason = selectEl.value;
+
+    if (mode === 'boarding' && !reason) {
+        showSystemAlert('error', 'Selection Required', 'Please select a reason first.');
+        return;
+    }
 
     btn.innerText = "Processing...";
     btn.disabled = true;
 
-    fetch('/DriverDashboard/RecordScan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        // FIX: Send dbTripId (the integer) so C# can read it
-        body: `lrn=${encodeURIComponent(lrn)}&tripId=${dbTripId}&isManual=true&reason=${encodeURIComponent(reason)}`
-    })
-        .then(res => res.json())
-        .then(result => {
-            if (result.success) {
-                btn.innerText = "Boarded ✓";
-                btn.style.background = "#2ecc71";
-                selectEl.disabled = true;
-
-                if (document.getElementById('active-live-count'))
-                    document.getElementById('active-live-count').innerText = result.currentCount;
-
-                addToOnBoardList({
-                    name: name,
-                    level: level,
-                    photo: photo,
-                    status: "Manual: " + reason
-                });
-
-                // Optional: Hide from list once boarded
-                hideStudentFromManualList(lrn);
-            } else {
-                alert("Error: " + result.message);
-                btn.innerText = "Board Student";
-                btn.disabled = false;
-            }
+    // ONLINE MODE
+    if (navigator.onLine) {
+        fetch(`/DriverDashboard/RecordScan?lrn=${encodeURIComponent(lrn)}&tripId=${dbTripId}&mode=${mode}&isManual=true&reason=${encodeURIComponent(reason)}`, {
+            method: 'POST'
         })
-        .catch(err => {
-            alert("Connection Error. Check if Controller is named DriverDashboardController.");
-            btn.innerText = "Board Student";
-            btn.disabled = false;
-        });
+            .then(res => res.json())
+            .then(result => {
+                if (result.success) {
+                    updateUIForSuccess(btn, selectEl, dropBtn, mode, name, level, photo, reason, result.currentCount);
+                } else {
+                    // FIXED: Use modal instead of alert
+                    showSystemAlert('error', 'Boarding Denied', result.message);
+                    btn.innerText = (mode === 'boarding') ? "Board" : "Drop-off";
+                    btn.disabled = false;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showSystemAlert('error', 'Connection Failed', 'Please check your internet connection.');
+                btn.innerText = (mode === 'boarding') ? "Board" : "Drop-off";
+                btn.disabled = false;
+            });
+    }
+    // OFFLINE MODE
+    else {
+        saveScanForLaterSync(lrn, reason, mode);
+
+        // Update Counter
+        const currentVal = document.getElementById('active-live-count') ?
+            parseInt(document.getElementById('active-live-count').innerText) : 0;
+        const newCount = (mode === 'boarding') ? currentVal + 1 : Math.max(0, currentVal - 1);
+
+        // FIXED: Use modal instead of alert
+        showSystemAlert('success', 'Offline Action', 'Action saved to device. Will sync when online.');
+
+        // Update UI
+        updateUIForSuccess(btn, selectEl, dropBtn, mode, name, level, photo, reason, newCount);
+    }
 }
+function updateUIForSuccess(btn, selectEl, dropBtn, mode, name, level, photo, reason, count) {
+    // 1. Update the button clicked
+    btn.innerText = (mode === 'boarding') ? "Boarded ✓" : "Dropped ✓";
+    btn.style.background = "#2ecc71";
+    btn.disabled = true;
+    selectEl.disabled = true;
+
+    // 2. Logic for Boarding vs Drop-off UI
+    if (mode === 'boarding') {
+        // Unlock Drop-off button
+        if (dropBtn) {
+            dropBtn.disabled = false;
+            dropBtn.style.opacity = "1";
+            dropBtn.style.pointerEvents = "auto";
+        }
+        addToOnBoardList({ name, level, photo, status: "Manual: " + reason });
+    } else {
+        // Drop-off logic
+        removeFromOnBoardList(name);
+    }
+
+    // 3. Update counter safely
+    const counter = document.getElementById('active-live-count');
+    if (counter && count !== undefined) {
+        counter.innerText = count + " / " + currentBusCapacity;
+    }
+}
+// 2. Updated Reset UI
 function resetManualCheckinUI() {
-    // 1. Find all boarding buttons
     const buttons = document.querySelectorAll('.btn-check');
     buttons.forEach(btn => {
-        btn.innerText = "Board Student";           
-        btn.style.background = "";         
-        btn.disabled = false;              
-        btn.style.opacity = "0.3";        
-        btn.style.pointerEvents = "none";  
+        btn.innerText = btn.innerText.includes("Board") ? "Board" : "Drop";
+        btn.style.background = "";
+        btn.disabled = false;
+        btn.style.opacity = "1"; // Restore full opacity
+        btn.style.pointerEvents = "auto";
     });
 
-    // 2. Find all reason dropdowns
     const selects = document.querySelectorAll('.manual-reason-select');
     selects.forEach(select => {
-        select.value = "";                 
-        select.disabled = false;            
+        select.value = "";
+        select.disabled = false;
     });
 }
+function removeFromOnBoardList(name) {
+    const onboardList = document.getElementById('onboardList');
+    const cards = onboardList.querySelectorAll('.onboard-student-card');
 
+    cards.forEach(card => {
+        if (card.innerText.includes(name)) {
+            card.remove();
+        }
+    });
+}
 function showSystemAlert(type, title, message, onConfirm = null) {
     const modal = document.getElementById('systemAlertModal');
     const iconContainer = document.getElementById('alert-icon-container');

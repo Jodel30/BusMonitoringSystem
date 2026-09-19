@@ -191,7 +191,7 @@ Layout = null;
                             <h4>@student.FirstName @student.LastName</h4>
                             <p>LRN: @student.StudentLRN | @student.GradeLevel</p>
 
-                            <!-- NEW: REASON DROPDOWN -->
+                            <!-- REASON DROPDOWN -->
                             <select class="manual-reason-select" onchange="enableBoardButton(this)" style="margin-top: 10px; width: 100%; padding: 8px; border-radius: 8px; border: 1px solid #ddd; font-size: 12px;">
                                 <option value="" disabled selected>-- Select Reason --</option>
                                 <option value="Broken QR">QR Code Unavailable</option>
@@ -200,13 +200,26 @@ Layout = null;
                             </select>
                         </div>
 
-                        <button class="btn-check"
-                                id="btn-@student.StudentLRN"
-                                disabled
-                                style="opacity: 0.5; pointer-events: none;"
-                                onclick="handleManualBoarding(this, '@student.StudentLRN', '@student.FirstName @student.LastName', '@student.GradeLevel', '@student.PhotoPath')">
-                            Board Student
-                        </button>
+
+                        <div style="display: flex; flex-direction: column; gap: 8px; margin-left: 10px;">
+                            <!-- BOARDING BUTTON -->
+                            <button class="btn-check board-btn"
+                                    id="btn-board-@student.StudentLRN"
+                                    disabled
+                                    style="opacity: 0.5; pointer-events: none; background: #0077b6;"
+                                    onclick="handleManualAction(this, '@student.StudentLRN', '@student.FirstName @student.LastName', '@student.GradeLevel', '@student.PhotoPath', 'boarding')">
+                                Board
+                            </button>
+
+                            <!-- DROP-OFF BUTTON -->
+                            <button class="btn-check dropoff-btn"
+                                    id="btn-drop-@student.StudentLRN"
+                                    disabled
+                                    style="opacity: 0.5; pointer-events: none; background: #0891b2;"
+                                    onclick="handleManualAction(this, '@student.StudentLRN', '@student.FirstName @student.LastName', '@student.GradeLevel', '@student.PhotoPath', 'dropoff')">
+                                Drop-off
+                            </button>
+                        </div>
                     </div>
                 }
             </div>
@@ -321,7 +334,7 @@ Layout = null;
                 <i class="fa-solid fa-right-from-bracket"></i>
             </div>
 
-            <h3 style="color:#102a43; margin:0 0 10px; font-weight:800; font-size:20px;">Sign Out?</h3>
+            <h3 style="color:#102a43; margin:0 0 10px; font-weight:800; font-size:20px;">Log Out?</h3>
             <p style="color:#64748b; font-size:14px; line-height:1.5; margin-bottom:25px;">Are you sure you want to Log Out?</p>
 
             <div style="display:flex; flex-direction:column; gap:12px; width:100%;">
@@ -339,7 +352,17 @@ Layout = null;
             </div>
         </div>
     </div>
-
+    <!-- SYSTEM ALERT MODAL -->
+    <div class="modal-overlay" id="systemAlertModal" style="display:none; position:fixed; inset:0; background:rgba(16, 42, 67, 0.6); backdrop-filter:blur(5px); z-index:9999; justify-content:center; align-items:center;">
+        <div class="system-alert-box" style="background:white; width:85%; max-width:320px; padding:30px; border-radius:28px; text-align:center; box-shadow:0 15px 40px rgba(0,0,0,0.2);">
+            <div id="alert-icon-container" class="alert-icon-circle" style="width:65px; height:65px; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px; font-size:28px;">
+                <i id="alert-icon" class="fa-solid fa-check-circle"></i>
+            </div>
+            <h3 id="alert-title" style="color:#102a43; font-weight:800; margin-bottom:10px;">Success</h3>
+            <p id="alert-message" style="color:#64748b; font-size:14px; margin-bottom:25px;"></p>
+            <button class="btn-primary-form" onclick="closeSystemAlert()" style="width:100%; padding:15px; border:none; border-radius:15px; background:#0077b6; color:white; font-weight:800; cursor:pointer;">Okay</button>
+        </div>
+    </div>
     <script src="~/js/Driver.js" asp-append-version="true"></script>
 </body>
 </html>
