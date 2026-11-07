@@ -19,5 +19,7 @@ namespace MonitoringSystem.Models
         public string? Address { get; set; }
         public string? Email { get; set; }
         public string? SchoolId { get; set; }
+        public int FailedLoginAttempts { get; set; } = 0;
+        public DateTime? LockoutEndTime { get; set; }
     }
 }

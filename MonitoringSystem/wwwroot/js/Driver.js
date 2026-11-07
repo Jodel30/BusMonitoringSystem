@@ -90,6 +90,8 @@ async function handleStart() {
                 // --- THE MASTER FIX FOR CAPACITY ---
                 dbTripId = result.dbTripID;
 
+                localStorage.setItem('active_trip_id', dbTripId); 
+
                 // 1. Capture the capacity returned by the server (fallback to 50 if missing)
                 currentBusCapacity = result.busCapacity || 50;
 
@@ -152,7 +154,7 @@ async function startScanner(mode) {
         alert("Camera error: " + err);
         resetScanner();
     }
-} 
+}
 
 
 // --- OFFLINE STORAGE KEYS ---
@@ -205,17 +207,17 @@ function onScanSuccess(decodedText) {
         stopScanner();
     }
 
-    
+
     let lrn = decodedText.includes('LRN:') ? decodedText.split('LRN:')[1].split('|')[0] : decodedText;
     lrn = lrn.trim();
 
-    
+
     if (currentScanMode === "boarding" && currentBoardedCount >= currentBusCapacity) {
         const confirmMsg = `Bus capacity (${currentBusCapacity}) has been reached. Do you still want to board this student?`;
 
-        
+
         showSystemAlert('confirm', 'Bus Overloaded', confirmMsg, function () {
-           
+
             executeScanLogic(lrn, decodedText);
         });
         return; // Pause here
@@ -227,14 +229,18 @@ function onScanSuccess(decodedText) {
 
 // Helper to contain the actual Online/Offline processing
 function executeScanLogic(lrn, decodedText) {
+    // 1. Clean the LRN: Always extract the actual ID if the QR contains "LRN:"
+    let cleanLrn = decodedText.includes('LRN:') ? decodedText.split('LRN:')[1].split('|')[0] : decodedText;
+    cleanLrn = cleanLrn.trim();
+
     if (navigator.onLine) {
         // --- ONLINE MODE ---
-        fetch(`/SchoolDashboard/GetStudentData?lrn=${encodeURIComponent(decodedText.trim())}&tripId=${dbTripId}&mode=${currentScanMode}`)
+        fetch(`/SchoolDashboard/GetStudentData?lrn=${encodeURIComponent(cleanLrn)}&tripId=${dbTripId}&mode=${currentScanMode}`)
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    processBoarding(lrn, data); // Includes photo from server
-                    recordScanToBackend(lrn);
+                    processBoarding(cleanLrn, data);
+                    recordScanToBackend(cleanLrn);
                 } else {
                     showSystemAlert('error', 'Boarding Denied', data.message);
                     resetScanner();
@@ -245,26 +251,24 @@ function executeScanLogic(lrn, decodedText) {
     } else {
         // --- OFFLINE MODE ---
         const localDb = JSON.parse(localStorage.getItem('stms_student_cache') || "[]");
-        const scannedText = lrn.toString().trim();
 
-        // Search for student in phone memory
+        // Search using the CLEANED LRN
         const student = localDb.find(s =>
-            (s.lrn && s.lrn.toString() === scannedText) ||
-            (s.qr && s.qr.toString() === scannedText)
+            (s.lrn && s.lrn.toString().trim() === cleanLrn) ||
+            (s.qr && s.qr.toString().trim() === cleanLrn)
         );
 
         if (student) {
-            // THE FIX: Ensure all data (including photo) is passed to the UI
             const offlineData = {
                 name: student.name,
-                photo: student.photo, // Path to the cached image
+                photo: student.photo,
                 level: student.level,
                 id: student.id,
                 address: student.address
             };
 
-            processBoarding(student.lrn, offlineData); // Show photo on screen
-            saveScanForLaterSync(student.lrn); // Save scan event
+            processBoarding(cleanLrn, offlineData); // Show UI
+            saveScanForLaterSync(cleanLrn, 'N/A', currentScanMode); // Save CLEAN LRN for sync
 
             const alertTitle = (currentScanMode === "dropoff") ? "Offline Drop-off" : "Offline Boarding";
             showSystemAlert('success', alertTitle, "Verified via local cache.");
@@ -334,17 +338,22 @@ function processBoarding(lrn, data) {
 function saveScanForLaterSync(lrn, reason, mode) {
     let pending = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
 
-    const currentIdToSave = dbTripId;
+    // 1. Get the trip ID (Use the variable, or fetch from storage if the variable is 0)
+    const currentIdToSave = dbTripId !== 0 ? dbTripId : parseInt(localStorage.getItem('active_trip_id') || "0");
 
+    console.log("Saving scan with Trip ID:", currentIdToSave);
+
+    // 2. Add the scan to the array
     pending.push({
         lrn: lrn,
         tripId: currentIdToSave,
         time: new Date().toISOString(),
-        mode: mode, // Use the mode passed as a parameter
+        mode: mode,
         isManual: (reason !== 'N/A' && reason !== ''),
         reason: reason || 'N/A'
     });
 
+    // 3. Save to localStorage
     localStorage.setItem('stms_pending_scans', JSON.stringify(pending));
     console.log("Record queued for Trip ID:", currentIdToSave);
 }
@@ -377,26 +386,26 @@ async function syncNow() {
 function updateCounterUI() {
     const list = document.getElementById('onboardList');
 
-    
+
     const totalOnScreen = list.querySelectorAll('.onboard-student-card').length;
 
     const activeEl = document.getElementById('active-live-count');
     const successEl = document.getElementById('success-live-count');
     const successTotalBoarded = document.getElementById('success-total-boarded-text'); // The label at the top of success screen
 
-    
+
     const counterText = `${totalOnScreen} / ${currentBusCapacity}`;
 
-   
+
     if (activeEl) activeEl.innerText = counterText;
     if (successEl) successEl.innerText = counterText;
 
-    
+
     if (successTotalBoarded) {
         successTotalBoarded.innerHTML = `Total Boarded: <strong>${totalOnScreen}</strong>`;
     }
 
-    
+
     currentBoardedCount = totalOnScreen;
 }
 // --- COUNTER LOGIC: SYNC WITH BACKEND ---
@@ -451,7 +460,7 @@ function endTrip() {
     showSystemAlert('confirm', 'Finish Trip?', confirmMessage, function () {
         stopScanner();
 
-       
+
         const tripData = {
             TripID: dbTripId,           // Use the global variable number
             UserID: 0,                   // Placeholder
@@ -550,13 +559,13 @@ async function stopScanner() {
 
 // FUNCTION 1: Jumps straight back to the camera using the SAME mode
 function scanNextNow() {
-    
+
     document.getElementById('scan-success').style.display = 'none';
 
-   
+
     document.getElementById('active-scanner-ui').style.display = 'block';
 
-   
+
     console.log("Scanning next student in mode:", currentScanMode);
     startScanner(currentScanMode);
 }
@@ -843,7 +852,7 @@ window.addEventListener('click', function (e) {
             drvBox.style.display = 'none';
         }
     }
-}); 
+});
 
 let isSyncInProgress = false;
 
@@ -910,4 +919,3 @@ function closeLogoutModal() {
         document.body.style.overflow = 'auto'; // Resume scrolling
     }
 }
-

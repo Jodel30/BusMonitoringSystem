@@ -16,7 +16,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>STMS | LGU Dashboard</title>
+    <title>Libreng Sakay | SchoolAide Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true">
@@ -228,7 +228,7 @@
                 </div>
                 <div class="search-mini" onclick="this.querySelector('input').focus();" style="cursor: text;">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" placeholder="Search LRN or Name...">
+                    <input type="text" id="studentSearch" placeholder="Search LRN or Name..." onkeyup="filterTable()">
                 </div>
                 <div class="activity-logs-scroll">
                 <table class="modern-table">

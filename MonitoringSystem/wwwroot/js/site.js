@@ -1240,3 +1240,26 @@ function validateUpdateForm() {
         btn.style.pointerEvents = "auto";
     }
 }
+function setupPasswordToggle(inputId, iconId) {
+    const passwordInput = document.getElementById(inputId);
+    const toggleIcon = document.getElementById(iconId);
+
+  
+    passwordInput.addEventListener('input', function () {
+        toggleIcon.style.display = passwordInput.value.length > 0 ? 'block' : 'none';
+        if (typeof validateRegistration === 'function') {
+            validateRegistration();
+        }
+    });
+
+  
+    toggleIcon.addEventListener('click', function () {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        this.classList.toggle('fa-eye');
+        this.classList.toggle('fa-eye-slash');
+    });
+}
+
+
+setupPasswordToggle('reg-password', 'toggleRegPassword');

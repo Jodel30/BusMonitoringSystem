@@ -4,9 +4,11 @@ using MonitoringSystem.Helpers;
 using MonitoringSystem.Models;
 using System;
 using System.Linq;
+using Microsoft.AspNetCore.Authorization;
 
 namespace MonitoringSystem.Controllers
 {
+    [Authorize]
     public class DriverDashboard : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -22,12 +24,12 @@ namespace MonitoringSystem.Controllers
             {
                 TripHistory = _context.Trips.OrderByDescending(t => t.TripID).ToList(),
                 RegisteredStudents = _context.Students.Where(s => s.Status == "Active").ToList(),
-                 BusesList = _context.Buses.ToList()
+                BusesList = _context.Buses.ToList()
             };
             return View(viewModel);
         }
 
-        
+
         [HttpPost]
         public IActionResult InitializeTrip([FromBody] Trip data)
         {
@@ -35,7 +37,7 @@ namespace MonitoringSystem.Controllers
             {
                 if (data == null) return Json(new { success = false, message = "Mapping Failed" });
 
-                
+
                 data.Date = DateTime.Now.ToString("MM/dd/yyyy");
                 data.StartTime = DateTime.Now.ToString("hh:mm tt");
                 data.Status = "In Progress";
@@ -45,19 +47,19 @@ namespace MonitoringSystem.Controllers
                 if (AccountController.CurrentUser != null)
                     data.UserID = AccountController.CurrentUser.UserID;
 
-                
+
                 var bus = _context.Buses.FirstOrDefault(b => b.BusId == data.BusID);
 
-                
+
                 _context.Trips.Add(data);
                 _context.SaveChanges();
 
-                
+
                 return Json(new
                 {
                     success = true,
                     dbTripID = data.TripID,
-                    
+
                     busCapacity = bus?.Capacity ?? 50 // Default to 50 if bus is missing
                 });
             }
@@ -67,7 +69,7 @@ namespace MonitoringSystem.Controllers
             }
         }
 
-        
+
         [HttpPost]
         public IActionResult RecordScan(string lrn, int tripId, string mode, bool isManual = false, string reason = "")
         {
@@ -78,7 +80,7 @@ namespace MonitoringSystem.Controllers
 
                 string cleanLrn = lrn.Trim();
 
-               
+
                 if (!isManual)
                 {
                     try
@@ -90,7 +92,7 @@ namespace MonitoringSystem.Controllers
                     catch { /* treated as raw */ }
                 }
 
-               
+
                 var student = _context.Students.FirstOrDefault(s => s.StudentLRN == cleanLrn)
                    ?? _context.Students.FirstOrDefault(s => _context.QRCodes.Any(q => q.QRCodeValue == cleanLrn && q.QRCodeID == s.QRCodeID));
 
@@ -100,11 +102,11 @@ namespace MonitoringSystem.Controllers
                 if (student.Status == "Inactive")
                     return Json(new { success = false, message = "Student is set to Inactive." });
 
-                
+
 
                 if (mode == "boarding")
                 {
-                  
+
                     bool alreadyBoarded = _context.TransportActivities.Any(a => a.StudentID == student.StudentID && a.TripID == tripId);
                     if (alreadyBoarded)
                         return Json(new { success = false, message = "Student is already recorded as Boarded." });
@@ -114,15 +116,15 @@ namespace MonitoringSystem.Controllers
                         StudentID = student.StudentID,
                         TripID = tripId,
                         EntryMethod = isManual ? "Manual" : "QR",
-                        Time = DateTime.Now.TimeOfDay, 
+                        Time = DateTime.Now.TimeOfDay,
                         ManualCheckInReason = isManual ? reason : "N/A"
                     };
                     _context.TransportActivities.Add(newActivity);
                     if (isManual) student.ManualCheckInCount++;
                 }
-                else 
+                else
                 {
-                    
+
                     var existingRecord = _context.TransportActivities
                         .FirstOrDefault(a => a.StudentID == student.StudentID && a.TripID == tripId);
 
@@ -131,7 +133,7 @@ namespace MonitoringSystem.Controllers
                         if (existingRecord.DropOffTime != null)
                             return Json(new { success = false, message = "Student has already been dropped off." });
 
-                       
+
                         existingRecord.DropOffTime = DateTime.Now.TimeOfDay;
                     }
                     else
@@ -142,13 +144,13 @@ namespace MonitoringSystem.Controllers
 
                 _context.SaveChanges();
 
-               
+
                 int currentOnBoard = _context.TransportActivities.Count(a => a.TripID == tripId && a.DropOffTime == null);
 
                 return Json(new
                 {
                     success = true,
-                    currentCount = currentOnBoard, 
+                    currentCount = currentOnBoard,
                     name = student.FirstName + " " + student.LastName,
                     photo = student.PhotoPath,
                     scanMode = mode
@@ -171,7 +173,7 @@ namespace MonitoringSystem.Controllers
 
             if (existingTrip != null)
             {
-                
+
                 int finalCount = _context.TransportActivities
                     .Where(a => a.TripID == data.TripID)
                     .Select(a => a.StudentID)
@@ -206,7 +208,7 @@ namespace MonitoringSystem.Controllers
                     photo = s.PhotoPath,
                     id = s.StudentSchoolID,
                     address = s.Address,
-                    
+
                     qr = _context.QRCodes.Where(q => q.QRCodeID == s.QRCodeID).Select(q => q.QRCodeValue).FirstOrDefault()
                 }).ToList();
 
@@ -225,53 +227,64 @@ namespace MonitoringSystem.Controllers
                 int count = 0;
                 foreach (var item in scans)
                 {
-                    string cleanInput = item.lrn.Trim();
+                    // --- DEBUG SPY ---
+                    System.Diagnostics.Debug.WriteLine($"DEBUG: Processing LRN '{item.lrn}' for TripID {item.tripId}");
 
-                    // 1. Find Student (via LRN or QR)
-                    var student = _context.Students.FirstOrDefault(s => s.StudentLRN == cleanInput)
-                       ?? _context.Students.FirstOrDefault(s => _context.QRCodes.Any(q => q.QRCodeValue == cleanInput && q.QRCodeID == s.QRCodeID));
+                    string cleanInput = item.lrn.Trim().ToLower();
 
-                    if (student != null)
+                    // 1. Find Student
+                    var student = _context.Students.FirstOrDefault(s => s.StudentLRN.Trim().ToLower() == cleanInput)
+                               ?? _context.Students.FirstOrDefault(s => _context.QRCodes.Any(q => q.QRCodeValue.Trim().ToLower() == cleanInput && q.QRCodeID == s.QRCodeID));
+
+                    if (student == null)
                     {
-                        DateTime scanDateTime;
-                        if (!DateTime.TryParse(item.time, out scanDateTime)) scanDateTime = DateTime.Now;
+                        System.Diagnostics.Debug.WriteLine($"DEBUG ERROR: Student with LRN '{cleanInput}' NOT FOUND in database.");
+                        continue;
+                    }
 
-                        // 2. BOARDING MODE
-                        if (item.mode == "boarding")
+                    // 2. Verify Trip
+                    bool tripExists = _context.Trips.Any(t => t.TripID == item.tripId);
+                    if (!tripExists)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"DEBUG ERROR: TripID {item.tripId} NOT FOUND in database.");
+                        continue;
+                    }
+
+                    // 3. Process Scans
+                    DateTime scanDateTime;
+                    if (!DateTime.TryParse(item.time, out scanDateTime)) scanDateTime = DateTime.Now;
+
+                    if (item.mode == "boarding")
+                    {
+                        bool alreadyExists = _context.TransportActivities.Any(a =>
+                            a.StudentID == student.StudentID && a.TripID == item.tripId);
+
+                        if (!alreadyExists)
                         {
-                            bool alreadyExists = _context.TransportActivities.Any(a =>
-                                a.StudentID == student.StudentID && a.TripID == item.tripId);
-
-                            if (!alreadyExists)
+                            _context.TransportActivities.Add(new TransportActivity
                             {
-                                var newActivity = new TransportActivity
-                                {
-                                    StudentID = student.StudentID,
-                                    TripID = item.tripId,
-                                    // THE FIX: Use "Manual" if isManual is true, otherwise "Offline-QR"
-                                    EntryMethod = item.isManual ? "Manual" : "Offline-QR",
-                                    Time = scanDateTime.TimeOfDay,
-                                    ManualCheckInReason = item.isManual ? item.reason : "N/A"
-                                };
-                                _context.TransportActivities.Add(newActivity);
+                                StudentID = student.StudentID,
+                                TripID = item.tripId,
+                                EntryMethod = item.isManual ? "Manual" : "Offline-QR",
+                                Time = scanDateTime.TimeOfDay,
+                                ManualCheckInReason = item.isManual ? item.reason : "N/A"
+                            });
 
-                                // Increment manual counter if needed
-                                if (item.isManual) student.ManualCheckInCount++;
-
-                                count++;
-                            }
+                            if (item.isManual) student.ManualCheckInCount++;
+                            count++;
+                            System.Diagnostics.Debug.WriteLine("DEBUG: Success - Added Boarding record.");
                         }
-                        // 3. DROP-OFF MODE
-                        else if (item.mode == "dropoff")
-                        {
-                            var existing = _context.TransportActivities.FirstOrDefault(a =>
-                                a.StudentID == student.StudentID && a.TripID == item.tripId);
+                    }
+                    else if (item.mode == "dropoff")
+                    {
+                        var existing = _context.TransportActivities.FirstOrDefault(a =>
+                            a.StudentID == student.StudentID && a.TripID == item.tripId);
 
-                            if (existing != null && existing.DropOffTime == null)
-                            {
-                                existing.DropOffTime = scanDateTime.TimeOfDay;
-                                count++;
-                            }
+                        if (existing != null && existing.DropOffTime == null)
+                        {
+                            existing.DropOffTime = scanDateTime.TimeOfDay;
+                            count++;
+                            System.Diagnostics.Debug.WriteLine("DEBUG: Success - Added Drop-off record.");
                         }
                     }
                 }
@@ -284,8 +297,10 @@ namespace MonitoringSystem.Controllers
                 return Json(new { success = false, message = "C# Error: " + ex.Message });
             }
         }
+
         public class OfflineScanModel
         {
+            
             public string lrn { get; set; }
             public int tripId { get; set; }
             public string time { get; set; }

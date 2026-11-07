@@ -7,7 +7,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Login - STMS</title>
+    <title>Login - LibrengSakay</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
 
     <style>
@@ -290,7 +290,11 @@
 
             <form asp-controller="Account" asp-action="Login" method="post">
                 <input type="text" name="username" placeholder="Username" required />
-                <input type="password" name="password" placeholder="Password" required />
+                <div style="position: relative;">
+                    <input type="password" name="password" id="password" placeholder="Password" required />
+                    <i class="fa-solid fa-eye" id="togglePassword" style="position: absolute; right: 15px; top: 15px; cursor: pointer; color: #aaa; display: none;"></i>
+                </div>
+               
 
                 <div class="remember-me-container">
                     <input type="checkbox" name="rememberMe" id="rememberMe" value="true">
@@ -310,6 +314,27 @@
 
         </div>
     </div>
+    <script>
+        const passwordInput = document.getElementById('password');
+        const toggleIcon = document.getElementById('togglePassword');
 
+        // Show eye icon only when typing
+        passwordInput.addEventListener('input', function () {
+            if (passwordInput.value.length > 0) {
+                toggleIcon.style.display = 'block';
+            } else {
+                toggleIcon.style.display = 'none';
+            }
+        });
+
+        // Toggle password visibility
+        toggleIcon.addEventListener('click', function () {
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            this.classList.toggle('fa-eye');
+            this.classList.toggle('fa-eye-slash');
+        });
+    </script>
 </body>
+
 </html>

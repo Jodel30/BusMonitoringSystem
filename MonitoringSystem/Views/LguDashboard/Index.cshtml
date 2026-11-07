@@ -11,7 +11,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>STMS | LGU Dashboard</title>
+    <title>LibrengSakay | Admin Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true">
@@ -1082,8 +1082,11 @@
 
                         <div class="form-group full-width">
                             <label>Account Password *</label>
-                            <!-- ADDED: id="reg-password" and oninput="validateRegistration()" -->
-                            <input type="password" id="reg-password" name="Password" placeholder="••••••••" required oninput="validateRegistration()">
+                           
+                            <div style="position: relative;">
+                                <input type="password" id="reg-password" name="Password" placeholder="••••••••" required oninput="validateRegistration()" />
+                                <i class="fa-solid fa-eye" id="toggleRegPassword" style="position: absolute; right: 15px; top: 15px; cursor: pointer; color: #aaa; display: none;"></i>
+                            </div>
 
                             <!-- THE MESSAGE BOX -->
                             <small id="password-hint" style="color: #ef4444; font-size: 11px; display: none; margin-top: 5px; font-weight: 600;">

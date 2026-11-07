@@ -488,7 +488,33 @@ window.onclick = function (event) {
         modal.style.display = 'none';
     }
 }
+function filterTable() {
+   
+    let input = document.getElementById("studentSearch");
+    let filter = input.value.toLowerCase();
 
+    
+    let tbody = document.querySelector(".modern-table tbody");
+    let tr = tbody.getElementsByTagName("tr");
+
+    
+    for (let i = 0; i < tr.length; i++) {
+        let lrnTd = tr[i].getElementsByTagName("td")[0]; // LRN column
+        let nameTd = tr[i].getElementsByTagName("td")[1]; // Name column
+
+        if (lrnTd || nameTd) {
+            let lrnText = lrnTd.textContent || lrnTd.innerText;
+            let nameText = nameTd.textContent || nameTd.innerText;
+
+            
+            if (lrnText.toLowerCase().indexOf(filter) > -1 || nameText.toLowerCase().indexOf(filter) > -1) {
+                tr[i].style.display = ""; // Show
+            } else {
+                tr[i].style.display = "none"; // Hide
+            }
+        }
+    }
+}
 // 1. OPEN THE LIST MODAL
 function openFrequentManualModal() {
     const modal = document.getElementById('frequentManualModal');
