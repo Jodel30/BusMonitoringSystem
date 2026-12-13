@@ -27,7 +27,7 @@ function switchSection(id) {
     toggleMenu();
 }
 
-// --- 1. START TRIP LOGIC ---
+// START TRIP LOGIC 
 
 function openStartTripModal() {
     const modal = document.getElementById('startTripModal');
@@ -37,23 +37,23 @@ function openStartTripModal() {
 }
 
 
-// 1. Function called by the Green button in your HTML
+
 function confirmStartTrip() {
     console.log("Opening start confirmation...");
-    // This shows your custom modal "Begin Trip?"
+   
     const modal = document.getElementById('startTripModal');
     if (modal) {
         modal.classList.add('active');
     } else {
-        // Fallback: if modal ID is wrong, just start the trip
+       
         handleStart();
     }
 }
 
-// 2. Function called by the "Yes, Start Now" button inside the modal
+
 async function confirmAndStart() {
-    closeStartModal(); // Hide the pop-up
-    await handleStart(); // Run the database initialization
+    closeStartModal(); 
+    await handleStart(); 
 }
 
 function closeStartModal() {
@@ -87,20 +87,20 @@ async function handleStart() {
             if (result.success) {
                 updateOfflineDatabase();
 
-                // --- THE MASTER FIX FOR CAPACITY ---
+               
                 dbTripId = result.dbTripID;
 
                 localStorage.setItem('active_trip_id', dbTripId); 
 
-                // 1. Capture the capacity returned by the server (fallback to 50 if missing)
+                
                 currentBusCapacity = result.busCapacity || 50;
 
                 currentTripId = "TRP-" + String(dbTripId).padStart(3, '0');
 
-                // 2. Update the counter UI immediately to show "0 / 50"
+                
                 updateCounterUI(0);
 
-                // Update UI Displays
+               
                 const idDisplay = document.getElementById('active-trip-id-display');
                 if (idDisplay) idDisplay.innerText = currentTripId + " (" + currentShift + ")";
 
@@ -112,7 +112,7 @@ async function handleStart() {
 
                 document.getElementById('onboardList').innerHTML = `<p style="text-align:center; color:#8898aa; margin-top:50px;">Trip ${currentTripId} Started.</p>`;
 
-                // Reset local counters
+              
                 currentBoardedCount = 0;
 
                 console.log(`Trip ${dbTripId} linked. Capacity: ${currentBusCapacity}`);
@@ -125,20 +125,20 @@ async function handleStart() {
             showSystemAlert('error', 'Connection Error', 'Check server connection.');
         });
 }
-// --- 2. SCANNER LOGIC ---
+// SCANNER LOGIC ---
 async function startScanner(mode) {
-    currentScanMode = mode; // Save 'boarding' or 'dropoff'
+    currentScanMode = mode;
 
     const banner = document.getElementById('main-title');
     if (banner) banner.classList.add('hide-banner');
 
     document.getElementById('static-frame').style.display = 'none';
 
-    // Hide the group of start buttons
+   
     const btnGroup = document.getElementById('start-buttons-group');
     if (btnGroup) btnGroup.style.display = 'none';
 
-    // Hide single button if it still exists
+    
     const startBtn = document.getElementById('start-btn');
     if (startBtn) startBtn.style.display = 'none';
 
@@ -157,7 +157,7 @@ async function startScanner(mode) {
 }
 
 
-// --- OFFLINE STORAGE KEYS ---
+
 const OFFLINE_DB_KEY = "stms_student_cache";
 const OFFLINE_SCANS_KEY = "stms_pending_scans";
 
@@ -168,12 +168,12 @@ function updateOfflineDatabase() {
         .then(data => {
             localStorage.setItem('stms_student_cache', JSON.stringify(data));
 
-            // --- THE PHOTO FIX: Pre-download all photos for offline use ---
+            
             console.log("Caching photos for offline use...");
             data.forEach(student => {
                 if (student.photo) {
                     const img = new Image();
-                    img.src = student.photo; // This "tricks" the browser into saving the file
+                    img.src = student.photo; 
                 }
             });
 
@@ -181,7 +181,7 @@ function updateOfflineDatabase() {
         });
 }
 
-// 2. The Auto-Sync Logic
+
 window.addEventListener('online', () => {
     const pendingScans = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
 
@@ -196,7 +196,7 @@ window.addEventListener('online', () => {
             .then(res => res.json())
             .then(result => {
                 if (result.success) {
-                    localStorage.setItem('stms_pending_scans', "[]"); // Clear the queue
+                    localStorage.setItem('stms_pending_scans', "[]"); 
                     showSystemAlert('success', 'Sync Complete', result.message);
                 }
             });
@@ -220,16 +220,16 @@ function onScanSuccess(decodedText) {
 
             executeScanLogic(lrn, decodedText);
         });
-        return; // Pause here
+        return; 
     }
 
-    // 3. Normal Flow (If not full or if it's a Drop-off)
+    
     executeScanLogic(lrn, decodedText);
 }
 
-// Helper to contain the actual Online/Offline processing
+
 function executeScanLogic(lrn, decodedText) {
-    // 1. Clean the LRN: Always extract the actual ID if the QR contains "LRN:"
+   
     let cleanLrn = decodedText.includes('LRN:') ? decodedText.split('LRN:')[1].split('|')[0] : decodedText;
     cleanLrn = cleanLrn.trim();
 
@@ -267,8 +267,8 @@ function executeScanLogic(lrn, decodedText) {
                 address: student.address
             };
 
-            processBoarding(cleanLrn, offlineData); // Show UI
-            saveScanForLaterSync(cleanLrn, 'N/A', currentScanMode); // Save CLEAN LRN for sync
+            processBoarding(cleanLrn, offlineData); 
+            saveScanForLaterSync(cleanLrn, 'N/A', currentScanMode);
 
             const alertTitle = (currentScanMode === "dropoff") ? "Offline Drop-off" : "Offline Boarding";
             showSystemAlert('success', alertTitle, "Verified via local cache.");
@@ -287,36 +287,36 @@ function processBoarding(lrn, data) {
 
         const onboardCards = document.querySelectorAll('.onboard-student-card');
         onboardCards.forEach(card => {
-            // Find the specific student in the live list and remove them
+            
             if (card.innerText.includes(data.name)) {
                 card.style.transition = "0.3s";
                 card.style.opacity = "0";
-                // We wait for the fade out, then remove from DOM
+                
                 setTimeout(() => {
                     card.remove();
-                    updateCounterUI(); // Recalculate count after removal
+                    updateCounterUI(); 
                 }, 300);
             }
         });
     } else {
-        // --- BOARDING LOGIC ---
+        
         if (manualItem) manualItem.style.display = 'none';
 
-        // Add student to the visual list
+        
         addToOnBoardList(data);
 
-        // Recalculate count immediately
+       
         updateCounterUI();
     }
 
-    // 2. Update the Success Screen Info
+   
     document.getElementById('scanned-name').innerText = data.name;
     document.getElementById('scanned-photo').src = data.photo || '/lib/default-avatar.png';
     document.getElementById('scanned-level').innerText = data.level;
     document.getElementById('scanned-id').innerText = "ID: " + (data.id || "N/A");
     document.getElementById('scanned-address').innerText = data.address || "No Address Provided";
 
-    // 3. Update the Success Badge look
+ 
     const badge = document.getElementById('success-badge');
     if (currentScanMode === "dropoff") {
         badge.innerHTML = '<i class="fa-solid fa-person-walking-arrow-right"></i> DROPPED OFF';
@@ -328,22 +328,22 @@ function processBoarding(lrn, data) {
         badge.style.color = "#15803d";
     }
 
-    // 4. Switch to Success Screen
+    
     document.getElementById('active-scanner-ui').style.display = 'none';
     document.getElementById('scan-success').style.display = 'block';
 }
-// --- HELPER: QUEUE SCANS WHEN OFFLINE ---
 
-// Add 'reason' and 'mode' to the parameters list
+
+
 function saveScanForLaterSync(lrn, reason, mode) {
     let pending = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
 
-    // 1. Get the trip ID (Use the variable, or fetch from storage if the variable is 0)
+   
     const currentIdToSave = dbTripId !== 0 ? dbTripId : parseInt(localStorage.getItem('active_trip_id') || "0");
 
     console.log("Saving scan with Trip ID:", currentIdToSave);
 
-    // 2. Add the scan to the array
+   
     pending.push({
         lrn: lrn,
         tripId: currentIdToSave,
@@ -353,12 +353,12 @@ function saveScanForLaterSync(lrn, reason, mode) {
         reason: reason || 'N/A'
     });
 
-    // 3. Save to localStorage
+ 
     localStorage.setItem('stms_pending_scans', JSON.stringify(pending));
     console.log("Record queued for Trip ID:", currentIdToSave);
 }
 
-// 2. IMPROVED: Sync listener with status check
+
 window.addEventListener('online', () => {
     syncNow();
 });
@@ -391,7 +391,7 @@ function updateCounterUI() {
 
     const activeEl = document.getElementById('active-live-count');
     const successEl = document.getElementById('success-live-count');
-    const successTotalBoarded = document.getElementById('success-total-boarded-text'); // The label at the top of success screen
+    const successTotalBoarded = document.getElementById('success-total-boarded-text'); 
 
 
     const counterText = `${totalOnScreen} / ${currentBusCapacity}`;
@@ -462,8 +462,8 @@ function endTrip() {
 
 
         const tripData = {
-            TripID: dbTripId,           // Use the global variable number
-            UserID: 0,                   // Placeholder
+            TripID: dbTripId,           
+            UserID: 0,                  
             TotalBoarded: currentBoardedCount,
             TripSchedule: currentShift,
             StartTime: tripStartTime,
@@ -488,32 +488,32 @@ function endTrip() {
             })
             .then(result => {
                 if (result.success) {
-                    // 1. Add record to history table
+                 
                     addTripToHistoryTable(currentTripId, tripData.Date, tripData.StartTime, tripData.EndTime, currentBoardedCount);
 
-                    // 2. RESET COUNTERS AND UI
+                    
                     currentBoardedCount = 0;
                     updateCounterUI(0);
                     resetManualCheckinUI();
                     tripIdCounter++;
                     dbTripId = 0;
 
-                    // 3. THE REAPPEAR LOGIC: Bring the title banner back
+                   
                     const banner = document.getElementById('main-title');
                     if (banner) {
-                        banner.classList.remove('hide-banner'); // Remove the CSS hide class
-                        banner.style.display = 'flex';          // Force it to show again
+                        banner.classList.remove('hide-banner'); 
+                        banner.style.display = 'flex';         
                     }
 
-                    // 4. CLEAR THE LISTS
+                   
                     document.getElementById('onboardList').innerHTML = '<p style="text-align:center; color:#8898aa; margin-top:50px;">No students scanned yet.</p>';
 
-                    // 5. SWITCH BACK TO IDLE STATE
+                   
                     document.getElementById('active-scanner-ui').style.display = 'none';
                     document.getElementById('scan-success').style.display = 'none';
                     document.getElementById('trip-idle-state').style.display = 'block';
 
-                    // 6. Show success modal
+                   
                     showSystemAlert('success', 'Trip Logged', result.message);
                 }
             })
@@ -533,31 +533,30 @@ function addTripToHistoryTable(id, date, start, end, count) {
 async function stopScanner() {
     console.log("Stopping camera and returning to Active UI...");
 
-    // 1. Kill the actual camera hardware stream
+   
     if (html5QrCode) {
         try {
             await html5QrCode.stop();
-            html5QrCode = null; // Clear the instance
+            html5QrCode = null; 
         } catch (err) {
             console.warn("Scanner was already stopped or not running.");
         }
     }
 
-    // 2. UI RESET: Hide the Camera Feed and Stop Button
+   
     document.getElementById('reader').style.display = 'none';
     document.getElementById('stop-btn').style.display = 'none';
 
-    // 3. UI RESET: Show the "Tap to Scan" button and the dashed frame
-    // This brings you back to the state seen in your screenshot
+    
     document.getElementById('static-frame').style.display = 'flex';
     document.getElementById('start-btn').style.display = 'block';
 
-    // Ensure the "End Current Trip" button is still visible
+  
     const endTripBtn = document.querySelector('.btn-end-trip');
     if (endTripBtn) endTripBtn.style.display = 'block';
 }
 
-// FUNCTION 1: Jumps straight back to the camera using the SAME mode
+
 function scanNextNow() {
 
     document.getElementById('scan-success').style.display = 'none';
@@ -576,17 +575,17 @@ function resetScanner() {
     const banner = document.getElementById('main-title');
     if (banner) banner.style.display = 'none';
 
-    // Switch screens
+    
     document.getElementById('scan-success').style.display = 'none';
     document.getElementById('active-scanner-ui').style.display = 'block';
     document.getElementById('scanner-ui').style.display = 'block';
 
-    // Show the two choice buttons again
+ 
     document.getElementById('static-frame').style.display = 'flex';
     const btnGroup = document.getElementById('start-buttons-group');
     if (btnGroup) btnGroup.style.display = 'flex';
 
-    // Stop camera hardware
+   
     if (html5QrCode) stopScanner();
 
     document.getElementById('reader').style.display = 'none';
@@ -601,7 +600,7 @@ function boardStudent(btn) {
     let studentName = btn.parentElement.querySelector('h4').innerText;
     let lrn = btn.parentElement.parentElement.getAttribute('data-lrn') || "MANUAL";
 
-    // Create card manually so counter updates
+   
     addToOnBoardList({ name: studentName, level: "Manual", photo: "" });
     recordScanToBackend(lrn, currentTripId);
 }
@@ -615,11 +614,10 @@ function filterStudents() {
         item.style.display = (name.includes(input) || lrn.includes(input)) ? "flex" : "none";
     });
 }
-// 1. UNLOCK THE BUTTON WHEN A REASON IS CHOSEN
 
 function enableBoardButton(selectEl) {
     const studentItem = selectEl.closest('.student-item');
-    const boardBtn = studentItem.querySelector('.board-btn'); // Target only the Board button
+    const boardBtn = studentItem.querySelector('.board-btn'); 
 
     if (selectEl.value !== "") {
         boardBtn.disabled = false;
@@ -633,7 +631,7 @@ function enableBoardButton(selectEl) {
     }
 }
 
-// 2. HANDLE BOARDING & DROP-OFF
+// HANDLE BOARDING & DROP-OFF
 function handleManualAction(btn, lrn, name, level, photo, mode) {
     if (!dbTripId || dbTripId === 0) {
         showSystemAlert('error', 'Trip Error', 'Please start a trip first!');
@@ -664,7 +662,7 @@ function handleManualAction(btn, lrn, name, level, photo, mode) {
                 if (result.success) {
                     updateUIForSuccess(btn, selectEl, dropBtn, mode, name, level, photo, reason, result.currentCount);
                 } else {
-                    // FIXED: Use modal instead of alert
+                    
                     showSystemAlert('error', 'Boarding Denied', result.message);
                     btn.innerText = (mode === 'boarding') ? "Board" : "Drop-off";
                     btn.disabled = false;
@@ -681,28 +679,28 @@ function handleManualAction(btn, lrn, name, level, photo, mode) {
     else {
         saveScanForLaterSync(lrn, reason, mode);
 
-        // Update Counter
+        // Counter
         const currentVal = document.getElementById('active-live-count') ?
             parseInt(document.getElementById('active-live-count').innerText) : 0;
         const newCount = (mode === 'boarding') ? currentVal + 1 : Math.max(0, currentVal - 1);
 
-        // FIXED: Use modal instead of alert
+       
         showSystemAlert('success', 'Offline Action', 'Action saved to device. Will sync when online.');
 
-        // Update UI
+     
         updateUIForSuccess(btn, selectEl, dropBtn, mode, name, level, photo, reason, newCount);
     }
 }
 function updateUIForSuccess(btn, selectEl, dropBtn, mode, name, level, photo, reason, count) {
-    // 1. Update the button clicked
+
     btn.innerText = (mode === 'boarding') ? "Boarded ✓" : "Dropped ✓";
     btn.style.background = "#2ecc71";
     btn.disabled = true;
     selectEl.disabled = true;
 
-    // 2. Logic for Boarding vs Drop-off UI
+  
     if (mode === 'boarding') {
-        // Unlock Drop-off button
+       
         if (dropBtn) {
             dropBtn.disabled = false;
             dropBtn.style.opacity = "1";
@@ -710,24 +708,24 @@ function updateUIForSuccess(btn, selectEl, dropBtn, mode, name, level, photo, re
         }
         addToOnBoardList({ name, level, photo, status: "Manual: " + reason });
     } else {
-        // Drop-off logic
+     
         removeFromOnBoardList(name);
     }
 
-    // 3. Update counter safely
+ 
     const counter = document.getElementById('active-live-count');
     if (counter && count !== undefined) {
         counter.innerText = count + " / " + currentBusCapacity;
     }
 }
-// 2. Updated Reset UI
+
 function resetManualCheckinUI() {
     const buttons = document.querySelectorAll('.btn-check');
     buttons.forEach(btn => {
         btn.innerText = btn.innerText.includes("Board") ? "Board" : "Drop";
         btn.style.background = "";
         btn.disabled = false;
-        btn.style.opacity = "1"; // Restore full opacity
+        btn.style.opacity = "1";
         btn.style.pointerEvents = "auto";
     });
 
@@ -754,7 +752,7 @@ function showSystemAlert(type, title, message, onConfirm = null) {
     const okBtn = document.getElementById('alert-btn-ok');
     const cancelBtn = document.getElementById('alert-btn-cancel');
 
-    // 1. Setup Colors and Icons
+    
     iconContainer.className = ""; // clear
     if (type === 'success') {
         iconContainer.classList.add('alert-success');
@@ -767,11 +765,11 @@ function showSystemAlert(type, title, message, onConfirm = null) {
         icon.className = "fa-solid fa-circle-question";
     }
 
-    // 2. Set Text
+  
     document.getElementById('alert-title').innerText = title;
     document.getElementById('alert-message').innerText = message;
 
-    // 3. Setup Buttons
+ 
     if (onConfirm) {
         cancelBtn.style.display = "block";
         okBtn.innerText = "Yes, Continue";
@@ -785,7 +783,7 @@ function showSystemAlert(type, title, message, onConfirm = null) {
         okBtn.onclick = closeSystemAlert;
     }
 
-    // 4. Open Modal
+   
     modal.classList.add('active');
 }
 
@@ -793,22 +791,22 @@ function closeSystemAlert() {
     document.getElementById('systemAlertModal').classList.remove('active');
 }
 
-// --- NEW: FUNCTION TO HIDE STUDENT FROM MANUAL LIST ---
+
 function hideStudentFromManualList(lrn) {
-    // Find the student item that has the matching LRN
+   
     const studentItem = document.querySelector(`.student-item[data-lrn="${lrn}"]`);
 
     if (studentItem) {
-        // Add a smooth fade-out animation
+    
         studentItem.style.transition = "0.4s";
         studentItem.style.opacity = "0";
         studentItem.style.transform = "translateX(20px)";
 
-        // Remove it from the layout after the animation finishes
+        
         setTimeout(() => {
             studentItem.style.display = "none";
 
-            // Check if the list is now empty
+            
             const visibleItems = document.querySelectorAll('.student-item[style*="display: block"], .student-item:not([style*="display: none"])');
             if (visibleItems.length === 0) {
                 document.getElementById('studentList').innerHTML =
@@ -818,7 +816,7 @@ function hideStudentFromManualList(lrn) {
     }
 }
 
-/* --- DRIVER DASHBOARD UNIQUE PROFILE LOGIC --- */
+
 function drv_toggleProfile() {
     const drvBox = document.getElementById('drv_profileBox');
 
@@ -859,15 +857,14 @@ let isSyncInProgress = false;
 window.addEventListener('online', async () => {
     if (isSyncInProgress) return;
 
-    // 1. Grab the data
+
     const pendingScans = JSON.parse(localStorage.getItem('stms_pending_scans') || "[]");
     if (pendingScans.length === 0) return;
 
     isSyncInProgress = true;
     console.log("Internet Restored. Starting atomic sync...");
 
-    // 2. THE MASTER FIX: Clear the memory IMMEDIATELY
-    // This ensures that the 2nd and 3rd 'online' triggers see an empty list
+    
     localStorage.setItem('stms_pending_scans', "[]");
 
     try {
@@ -886,12 +883,12 @@ window.addEventListener('online', async () => {
                 updateCounterUI();
             }
         } else {
-            // If the server rejected it, put the data back so we can try again
+          
             localStorage.setItem('stms_pending_scans', JSON.stringify(pendingScans));
             console.error("Server rejected sync:", result.message);
         }
     } catch (err) {
-        // If the network dropped again, put the data back
+      
         localStorage.setItem('stms_pending_scans', JSON.stringify(pendingScans));
         console.error("Network error during sync:", err);
     } finally {
@@ -900,15 +897,15 @@ window.addEventListener('online', async () => {
 });
 
 function confirmSignOut() {
-    // 1. Hide the profile dropdown so it doesn't stay open behind the modal
+   
     const profileBox = document.getElementById('drv_profileBox');
     if (profileBox) profileBox.style.display = 'none';
 
-    // 2. Show the confirmation modal
+  
     const modal = document.getElementById('logoutConfirmModal');
     if (modal) {
         modal.style.display = 'flex';
-        document.body.style.overflow = 'hidden'; // Stop scrolling
+        document.body.style.overflow = 'hidden'; 
     }
 }
 
@@ -916,6 +913,6 @@ function closeLogoutModal() {
     const modal = document.getElementById('logoutConfirmModal');
     if (modal) {
         modal.style.display = 'none';
-        document.body.style.overflow = 'auto'; // Resume scrolling
+        document.body.style.overflow = 'auto'; 
     }
 }

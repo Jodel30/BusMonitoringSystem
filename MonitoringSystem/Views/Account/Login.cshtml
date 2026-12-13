@@ -19,7 +19,7 @@
             background-color: #f4f7fa;
         }
 
-        /* --- DESKTOP LAYOUT --- */
+        /*DESKTOP LAYOUT*/
         .left {
             width: 50%;
             position: relative;
@@ -163,7 +163,7 @@
 
         /*RESPONSIVE MEDIA QUERIES*/
 
-        /* Tablets */
+        /*Tablets*/
         @@media (max-width: 1024px) {
             .left-content h1
 
@@ -176,7 +176,7 @@
         }
 
         }
-        /*MOBILE VIEW - (Under 768px)*/
+        /*MOBILE VIEW*/
         @@media (max-width: 768px) {
             html, body {
                
@@ -258,7 +258,7 @@
         }
 
         
-        /*SMALL PHONES  */
+        /*SMALL PHONES*/
         @@media (max-width: 380px) {
             .left {
                 height: 35vh;
@@ -327,7 +327,7 @@
             }
         });
 
-        // Toggle password visibility
+        
         toggleIcon.addEventListener('click', function () {
             const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
             passwordInput.setAttribute('type', type);

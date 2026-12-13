@@ -25,7 +25,7 @@ namespace MonitoringSystem.Controllers
         {
             var students = _context.Students.ToList();
 
-            // 1. SYNC ALERTS
+            // SYNC ALERTS
             foreach (var s in students)
             {
                 if (s.NeedsUpdate)
@@ -37,13 +37,12 @@ namespace MonitoringSystem.Controllers
             }
             _context.SaveChanges();
 
-            // 2. FETCH UNREAD NOTIFICATIONS
+           
             var dbNotifs = _context.Notifications
                 .Where(n => !n.isRead)
                 .ToList();
 
-            // --- THE FIX: COUNT UNIQUE STUDENTS PER CATEGORY ---
-            // Instead of counting 'n' (rows), we get the distinct StudentIDs for each type
+          
             int reviewCount = dbNotifs.Where(n => n.NotificationType == "Grade Level Update Due")
                                      .Select(n => n.StudentID).Distinct().Count();
 
@@ -53,7 +52,7 @@ namespace MonitoringSystem.Controllers
             int absCount = dbNotifs.Where(n => n.NotificationType == "Absence Review Required")
                                    .Select(n => n.StudentID).Distinct().Count();
 
-            // 3. Prepare ViewModel
+      
             var viewModel = new SchoolAdminViewModel
             {
                 Students = students.OrderByDescending(s => s.StudentID).ToList(),
@@ -65,7 +64,7 @@ namespace MonitoringSystem.Controllers
                 Notifications = dbNotifs
             };
 
-            // 4. Update ViewBags
+   
             int categoryCount = 0;
             if (reviewCount > 0) categoryCount++;
             if (qrCount > 0) categoryCount++;
@@ -282,12 +281,12 @@ namespace MonitoringSystem.Controllers
         [HttpPost]
         public IActionResult UpdateStudent(int id, string status, string firstName, string middleName, string lastName, string gradeLevel, string section, string contact)
         {
-            //Find the student using the Primary Key
+           
             var student = _context.Students.FirstOrDefault(s => s.StudentID == id);
 
             if (student != null)
             {
-                //Update basic information
+               
                 student.FirstName = firstName;
                 student.MiddleName = middleName;
                 student.LastName = lastName;
@@ -306,14 +305,14 @@ namespace MonitoringSystem.Controllers
                     student.DateRegistered = DateTime.Now;
                 }
 
-                // 4. Save the new status
+           
                 student.Status = status;
 
                 _context.SaveChanges();
                 TempData["UpdateStatus"] = "Success";
             }
 
-            // 5. Redirect based on the final status
+     
             string anchor = (status == "Inactive") ? "#archive" : "#students";
             return Redirect(Url.Action("SchoolAdmin") + anchor);
         }
@@ -351,13 +350,13 @@ namespace MonitoringSystem.Controllers
 
             if (student != null)
             {
-                // Find any unread "ID Replacement" notifications for this student
+               
                 var relatedNotifs = _context.Notifications.Where(n =>
                     n.StudentID == student.StudentID &&
                     n.NotificationType == "ID Replacement Suggested" &&
                     !n.isRead).ToList();
 
-                //Mark them as read so they disappear from the Bell and the List
+             
                 foreach (var notif in relatedNotifs)
                 {
                     notif.isRead = true;
@@ -377,7 +376,7 @@ namespace MonitoringSystem.Controllers
             var student = _context.Students.FirstOrDefault(s => s.StudentLRN == lrn);
             if (student != null)
             {
-                //Find and mark the notification as read in the DB
+
                 var relatedNotifs = _context.Notifications.Where(n =>
                     n.StudentID == student.StudentID &&
                     n.NotificationType == "Absence Review Required" &&

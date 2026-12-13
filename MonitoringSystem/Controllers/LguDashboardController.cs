@@ -76,7 +76,7 @@ namespace MonitoringSystem.Controllers
                 s.IsLowUsage = lguNotifs.Any(n => n.StudentID == s.StudentID && n.NotificationType == "Low Usage");
             }
 
-            // 6. Prepare ViewModel
+           
             var viewModel = new LguDashboardViewModel
             {
                 Students = students,
@@ -108,7 +108,7 @@ namespace MonitoringSystem.Controllers
             int lowCount = lguNotifs.Count(n => n.NotificationType == "Low Usage");
             int absCount = lguNotifs.Count(n => n.NotificationType == "Long Absence");
 
-            // Second, calculate how many active BOXES will show up in the modal
+        
             int categoryCount = 0;
             if (lowCount > 0) categoryCount++;
             if (absCount > 0) categoryCount++;
@@ -165,10 +165,10 @@ namespace MonitoringSystem.Controllers
 
             if (student != null)
             {
-                // Set a flag so they don't trigger the "Low Usage" logic again immediately
+                
                 student.LowUsageAlertResolved = true;
 
-                // Find and mark the specific database notification as READ
+               
                 var relatedNotifs = _context.Notifications.Where(n =>
                     n.StudentID == student.StudentID &&
                     n.NotificationType == "Low Usage" &&
@@ -331,7 +331,7 @@ namespace MonitoringSystem.Controllers
         [HttpPost]
         public IActionResult FinishSchedule(int id)
         {
-            // Search for SchedId matching the 'id' passed from JS
+            
             var schedule = _context.Schedules.FirstOrDefault(s => s.SchedId == id);
 
             if (schedule != null)

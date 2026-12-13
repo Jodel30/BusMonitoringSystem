@@ -1,22 +1,22 @@
-﻿// --- 1. REGISTRATION MODAL CONTROLS ---
+﻿
 function openModal() {
     document.getElementById('modalOverlay').classList.add('active');
-    document.body.style.overflow = 'hidden'; // Stop background scrolling
+    document.body.style.overflow = 'hidden'; 
 }
 
 function closeModal() {
     document.getElementById('modalOverlay').classList.remove('active');
-    document.body.style.overflow = 'auto'; // Restore scrolling
+    document.body.style.overflow = 'auto'; 
 }
 
-// Close registration modal when clicking on the dark background
+
 function closeModalOutside(event) {
     if (event.target.id === 'modalOverlay') {
         closeModal();
     }
 }
 
-// --- 2. IMAGE PREVIEW LOGIC ---
+// IMAGE PREVIEW LOGIC ---
 function previewFile() {
     const preview = document.getElementById('previewImg');
     const icon = document.getElementById('placeholderIcon');
@@ -28,8 +28,8 @@ function previewFile() {
 
         reader.onloadend = function () {
             preview.src = reader.result;
-            preview.style.display = "block"; // Show image
-            if (icon) icon.style.display = "none"; // Hide placeholder icon
+            preview.style.display = "block"; 
+            if (icon) icon.style.display = "none"; 
         }
 
         reader.readAsDataURL(file);
@@ -40,7 +40,7 @@ function previewFile() {
     }
 }
 
-// --- 3. QR CODE VIEW MODAL ---
+// QR CODE VIEW MODAL ---
 function viewQRCode(base64Data, studentName) {
     const qrImg = document.getElementById('fullSizeQR');
     qrImg.src = "data:image/png;base64," + base64Data;
@@ -52,20 +52,20 @@ function viewQRCode(base64Data, studentName) {
     document.body.style.overflow = 'hidden';
 }
 
-// 1. SAVE AS IMAGE FUNCTION
+
 function downloadQR() {
     const qrImage = document.getElementById('fullSizeQR').src;
     const name = document.getElementById('qr-modal-name').innerText;
 
     const link = document.createElement('a');
     link.href = qrImage;
-    link.download = `QR_${name}.png`; // Saves file as QR_StudentName.png
+    link.download = `QR_${name}.png`; 
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
 }
 
-// 2. PRINT FUNCTION
+
 function printQRCard() {
     window.print();
 }
@@ -75,14 +75,14 @@ function closeQRView() {
     document.body.style.overflow = 'auto';
 }
 
-// --- 4. STUDENT INFO (PROFILE) MODAL ---
+
 
 function viewSchStudentInfo(photo, name, lrn, grade, section, address, parent, contact, sid, regDate) {
     const modal = document.getElementById('schStudentInfoOverlay');
-    const alertBox = document.getElementById('sch-info-update-alert'); // Target the alert div
+    const alertBox = document.getElementById('sch-info-update-alert'); 
     if (!modal) return;
 
-    // 1. Map basic data
+ 
     const photoEl = document.getElementById('sch-info-photo');
     if (photoEl) photoEl.src = photo || '/lib/default-avatar.png';
 
@@ -100,33 +100,32 @@ function viewSchStudentInfo(photo, name, lrn, grade, section, address, parent, c
     setSchField('sch-info-parent', parent);
     setSchField('sch-info-contact', contact);
 
-    // 2. Set Registered Date
+    
     const dateEl = document.getElementById('sch-info-registered-date');
     if (dateEl) {
         dateEl.innerText = regDate && regDate !== "" ? regDate : "Not Recorded";
     }
 
-    // --- 3. NEW: 1-YEAR REVIEW PERIOD LOGIC ---
+   
     if (regDate && regDate !== "" && alertBox) {
         const registrationDate = new Date(regDate);
         const today = new Date();
 
-        // Calculate difference in days
+        
         const diffTime = Math.abs(today - registrationDate);
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
         if (diffDays >= 365) {
-            // Show the notification if 1 year has passed
+            
             alertBox.style.display = 'flex';
         } else {
-            // Hide it if student is still within the first year
+            
             alertBox.style.display = 'none';
         }
     } else if (alertBox) {
         alertBox.style.display = 'none';
     }
 
-    // 4. Open Modal
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
 }
@@ -139,9 +138,9 @@ function closeSchInfoView() {
     }
 }
 
-/* --- UPDATE STUDENT MODAL LOGIC --- */
+
 function openUpdateModal(id, fname, mname, lname, grade, section, contact, status) {
-    // 1. Set the values
+    
     document.getElementById('upd-id').value = id;
     document.getElementById('upd-fname').value = fname;
     document.getElementById('upd-mname').value = mname;
@@ -150,20 +149,20 @@ function openUpdateModal(id, fname, mname, lname, grade, section, contact, statu
     document.getElementById('upd-section').value = section;
     document.getElementById('upd-contact').value = contact;
 
-    // 2. Normalize Status (Handles True/False, 1/0, or "Active")
+    
     let displayStatus = "Active";
     const s = String(status).toLowerCase().trim();
     if (s === "inactive" || s === "false" || s === "0") {
         displayStatus = "Inactive";
     }
 
-    // 3. Set Dropdown
+ 
     const statusSelect = document.getElementById('upd-status');
     if (statusSelect) {
         statusSelect.value = displayStatus;
     }
 
-    // 4. Update the Badge UI immediately
+    
     updateModalBadgeUI(displayStatus);
 
     document.getElementById('updateStudentOverlay').classList.add('active');
@@ -173,7 +172,7 @@ function closeUpdateModal() {
     document.body.style.overflow = 'auto';
 }
 
-// NEW: Update badge color when user changes the dropdown manually
+
 document.addEventListener('DOMContentLoaded', function () {
     const statusDropdown = document.getElementById('upd-status');
     if (statusDropdown) {
@@ -183,17 +182,17 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 });
 
-// Helper to handle the colors
+
 function updateModalBadgeUI(statusValue) {
     const badge = document.querySelector('#updateStudentOverlay .badge-role');
     if (badge) {
         if (statusValue === "Inactive") {
             badge.innerText = "INACTIVE";
-            badge.style.background = "#fee2e2"; // Light Red
-            badge.style.color = "#991b1b";      // Dark Red
+            badge.style.background = "#fee2e2";
+            badge.style.color = "#991b1b";      
         } else {
             badge.innerText = "ACTIVE";
-            badge.style.background = "#A3DE83"; // Green
+            badge.style.background = "#A3DE83"; 
             badge.style.color = "black";
         }
     }
@@ -202,7 +201,7 @@ function updateModalBadgeUI(statusValue) {
 function closeUpdateModalOutside(e) {
     if (e.target.id === "updateStudentOverlay") closeUpdateModal();
 }
-// scan students
+
 function viewTripDetails(id, date, driver, start, end, count, shift ,busNumber, driverName) {
     document.getElementById('det-trip-id').innerText = id;
     document.getElementById('det-date').innerText = date;
@@ -231,9 +230,7 @@ function closeTripView() {
     document.body.style.overflow = 'auto';
 }
 
-/* ==========================================
-   SCHOOL TRANSPORT ACTIVITY LOGIC
-   ========================================== */
+
 
 function sch_handleReportToggle() {
     const area = document.getElementById('sch-rp-filter-area');
@@ -247,7 +244,7 @@ function sch_handleReportToggle() {
         btn.style.background = '#102a43';
     }
     else {
-        // Run the filter logic
+       
         if (sch_runTripFilter()) {
             area.style.display = 'none';
             if (badge) badge.style.display = 'flex';
@@ -309,14 +306,14 @@ function sch_runTripFilter() {
 
     if (found === 0) {
         sch_showSystemAlert("No Data Found", `No recorded trips for ${filterText}.`);
-        // Reset table visibility so user isn't stuck with an empty screen
+        
         rows.forEach(r => r.style.display = "");
         return false;
     }
 
     return true;
 }
-/* --- THE ALERT MODAL HELPER --- */
+
 function sch_showSystemAlert(title, message) {
     const modal = document.getElementById('schAlertOverlay');
     const titleEl = document.getElementById('sch-alert-title');
@@ -339,18 +336,18 @@ function sch_closeAlert() {
     }
 }
 
-/* --- THE SUB-TOGGLE (Daily/Monthly) --- */
+
 function sch_switchReport(type, clickedBtn) {
     const daily = document.getElementById('sch-rp-daily-box');
     const monthly = document.getElementById('sch-rp-monthly-box');
 
-    // Toggle active button highlight
+
     const parent = clickedBtn.parentElement;
     const btns = parent.querySelectorAll('.toggle-btn');
     btns.forEach(btn => btn.classList.remove('active'));
     clickedBtn.classList.add('active');
 
-    // FIXED: Corrected variable names in the if/else
+    
     if (type === 'daily') {
         if (daily) daily.style.display = 'block';
         if (monthly) monthly.style.display = 'none';
@@ -360,44 +357,43 @@ function sch_switchReport(type, clickedBtn) {
     }
 }
 function filterArchiveTable() {
-    // 1. Get Search Value
+
     let searchInput = document.getElementById("archiveSearch").value.toUpperCase();
 
-    // 2. Determine which mode is active by looking at the toggle buttons
-    // We look for the button that has the 'active' class
+
     const activeBtn = document.querySelector('.report-view-toggle .toggle-btn.active');
     const mode = activeBtn ? activeBtn.innerText.toLowerCase() : "all time";
 
-    // 3. Get the filter values from the dynamic inputs
-    let targetYear = document.getElementById("arch-year-input").value;   // e.g., "2024"
-    let targetMonth = document.getElementById("arch-month-input").value; // e.g., "2024-05"
+ 
+    let targetYear = document.getElementById("arch-year-input").value;  
+    let targetMonth = document.getElementById("arch-month-input").value; 
 
-    // 4. Select all rows
+   
     let rows = document.querySelectorAll("#archiveTable tbody tr.archived-row");
     let visibleCount = 0;
 
     rows.forEach(row => {
         let text = row.innerText.toUpperCase();
-        let rowYear = row.getAttribute("data-year");   // "2024"
-        let rowMonth = row.getAttribute("data-month"); // "2024-05"
+        let rowYear = row.getAttribute("data-year");   
+        let rowMonth = row.getAttribute("data-month"); 
 
         // --- THE LOGIC ENGINE ---
         let matchesSearch = text.includes(searchInput);
         let matchesDate = false;
 
         if (mode.includes("all")) {
-            matchesDate = true; // Show everything
+            matchesDate = true; 
         }
         else if (mode.includes("yearly")) {
-            // Match if year input is empty OR matches exactly
+           
             matchesDate = (targetYear === "" || rowYear === targetYear);
         }
         else if (mode.includes("monthly")) {
-            // Match if month input is empty OR matches exactly
+       
             matchesDate = (targetMonth === "" || rowMonth === targetMonth);
         }
 
-        // 5. Final decision: Show only if BOTH search and date match
+  
         if (matchesSearch && matchesDate) {
             row.style.display = "";
             visibleCount++;
@@ -406,37 +402,37 @@ function filterArchiveTable() {
         }
     });
 
-    // 6. Update the counter on the dashboard
+  
     const countDisplay = document.getElementById("archiveCount");
     if (countDisplay) {
         countDisplay.innerText = visibleCount;
     }
 }
 
-let currentArchMode = 'all'; // Global variable to track the mode
+let currentArchMode = 'all'; 
 
-// 1. THIS MAKES THE BUTTONS CLICKABLE (Switches the UI)
+
 function arch_switchFilter(mode, btn) {
     currentArchMode = mode;
 
-    // A. Update Button Colors
+
     const parent = btn.parentElement;
     parent.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
 
-    // B. Show/Hide the correct input boxes
+    //Show/Hide the correct input boxes
     document.getElementById('arch-year-box').style.display = (mode === 'yearly') ? 'block' : 'none';
     document.getElementById('arch-month-box').style.display = (mode === 'monthly') ? 'block' : 'none';
 
-    // C. Refresh the table immediately when switching
+    //Refresh the table immediately when switching
     filterArchiveTable();
 }
 
-// 2. THIS DOES THE FILTERING (The Logic Engine)
+
 function filterArchiveTable() {
     const searchVal = document.getElementById("archiveSearch").value.toUpperCase();
-    const targetYear = document.getElementById("arch-year-input").value;   // e.g. "2024"
-    const targetMonth = document.getElementById("arch-month-input").value; // e.g. "2024-05"
+    const targetYear = document.getElementById("arch-year-input").value;   
+    const targetMonth = document.getElementById("arch-month-input").value; 
 
     const rows = document.querySelectorAll("#archiveTable tbody tr.archived-row");
     let visibleCount = 0;
@@ -449,7 +445,7 @@ function filterArchiveTable() {
         const matchesSearch = text.includes(searchVal);
         let matchesTime = false;
 
-        // Determine if row matches the selected calendar mode
+        
         if (currentArchMode === 'all') {
             matchesTime = true;
         } else if (currentArchMode === 'yearly') {
@@ -458,7 +454,7 @@ function filterArchiveTable() {
             matchesTime = (targetMonth === "" || rowMonth === targetMonth);
         }
 
-        // Show if BOTH search and calendar match
+       
         if (matchesSearch && matchesTime) {
             row.style.display = "";
             visibleCount++;
@@ -467,7 +463,7 @@ function filterArchiveTable() {
         }
     });
 
-    // Update the "Total Archive Records" card number
+   
     const countDisplay = document.getElementById("archiveCount");
     if (countDisplay) countDisplay.innerText = visibleCount;
 }
@@ -480,7 +476,7 @@ function toggleNotifModal() {
     }
 }
 
-// Close notifications if clicking anywhere else on the screen
+
 window.onclick = function (event) {
     const modal = document.getElementById('notifModal');
     const bell = document.querySelector('.notif-wrapper');
@@ -499,8 +495,8 @@ function filterTable() {
 
     
     for (let i = 0; i < tr.length; i++) {
-        let lrnTd = tr[i].getElementsByTagName("td")[0]; // LRN column
-        let nameTd = tr[i].getElementsByTagName("td")[1]; // Name column
+        let lrnTd = tr[i].getElementsByTagName("td")[0]; 
+        let nameTd = tr[i].getElementsByTagName("td")[1]; 
 
         if (lrnTd || nameTd) {
             let lrnText = lrnTd.textContent || lrnTd.innerText;
@@ -508,14 +504,14 @@ function filterTable() {
 
             
             if (lrnText.toLowerCase().indexOf(filter) > -1 || nameText.toLowerCase().indexOf(filter) > -1) {
-                tr[i].style.display = ""; // Show
+                tr[i].style.display = ""; 
             } else {
-                tr[i].style.display = "none"; // Hide
+                tr[i].style.display = "none"; 
             }
         }
     }
 }
-// 1. OPEN THE LIST MODAL
+
 function openFrequentManualModal() {
     const modal = document.getElementById('frequentManualModal');
     if (modal) {
@@ -529,16 +525,16 @@ function closeFrequentModal() {
     document.body.style.overflow = 'auto';
 }
 
-// 2. THE "REVIEW" LOGIC
+
 function reviewStudentQR(lrn) {
-    // 1. Tell backend to clear the alert
+  
     fetch(`/SchoolDashboard/ResolveManualAlert?lrn=${lrn}`, {
         method: 'POST'
     })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                // --- UI UPDATE: REMOVE ROW FROM MODAL ---
+             
                 const alertRows = document.querySelectorAll('#frequentManualModal tbody tr');
                 alertRows.forEach(row => {
                     if (row.innerText.includes(lrn)) {
@@ -546,39 +542,39 @@ function reviewStudentQR(lrn) {
                     }
                 });
 
-                // --- UI UPDATE: DECREASE DASHBOARD CARD NUMBER ---
+               
                 const cardCountEl = document.getElementById('frequentManualCount');
                 if (cardCountEl) {
                     let currentCardCount = parseInt(cardCountEl.innerText);
                     cardCountEl.innerText = Math.max(0, currentCardCount - 1);
                 }
 
-                // --- UI UPDATE: DECREASE BELL NOTIFICATION BADGE ---
+         
                 const badge = document.querySelector('.notif-badge');
                 if (badge) {
                     let currentNotifCount = parseInt(badge.innerText);
                     if (currentNotifCount > 1) {
                         badge.innerText = currentNotifCount - 1;
                     } else {
-                        badge.remove(); // Hide red circle if it was the last alert
+                        badge.remove(); 
                     }
                 }
 
-                // 2. Close the alert list modal
+              
                 closeFrequentModal();
 
-                // 3. Smooth scroll to the Student Records section
+               
                 window.location.hash = 'students';
 
-                // 4. Find the student and pop up their QR CODE automatically
+               
                 setTimeout(() => {
-                    // Find all tables to be safe
+                   
                     const rows = document.querySelectorAll('.modern-table tbody tr');
                     rows.forEach(row => {
                         if (row.innerText.includes(lrn)) {
                             const qrBtn = row.querySelector('.icon-qr-trigger');
                             if (qrBtn) {
-                                qrBtn.click(); // This opens your QR View Modal
+                                qrBtn.click(); 
                             }
                         }
                     });
@@ -586,7 +582,7 @@ function reviewStudentQR(lrn) {
             }
         });
 }
-// 1. MODAL CONTROLS
+
 function openNeedsUpdateModal() {
     const modal = document.getElementById('needsUpdateModal');
     if (modal) {
@@ -610,36 +606,35 @@ function reviewForUpdate(lrn) {
             if (data.success) {
                 console.log("Notification cleared. Proceeding to update...");
 
-                // --- UI UPDATE: REMOVE ROW FROM MODAL ---
+                
                 const row = document.getElementById(`row-${lrn}`);
                 if (row) row.remove();
 
-                // --- UI UPDATE: DECREASE DASHBOARD CARD NUMBER ---
-                // Ensure your HTML card has id="reviewPeriodCount"
+               
                 const cardCountEl = document.getElementById('reviewPeriodCount');
                 if (cardCountEl) {
                     let currentCardCount = parseInt(cardCountEl.innerText);
                     cardCountEl.innerText = Math.max(0, currentCardCount - 1);
                 }
 
-                // --- UI UPDATE: DECREASE BELL NOTIFICATION BADGE ---
+           
                 const badge = document.querySelector('.notif-badge');
                 if (badge) {
                     let currentNotifCount = parseInt(badge.innerText);
                     if (currentNotifCount > 1) {
                         badge.innerText = currentNotifCount - 1;
                     } else {
-                        badge.remove(); // Remove red bubble if 0
+                        badge.remove(); 
                     }
                 }
 
-                // A. Close the alert list modal
+               
                 closeUpdateAlertModal();
 
-                // B. Smooth scroll to the Student Records section
+            
                 window.location.hash = 'students';
 
-                // C. Find the student and open the Edit Modal automatically
+               
                 setTimeout(() => {
                     const rows = document.querySelectorAll('#lguStudentTable tbody tr');
                     rows.forEach(row => {
@@ -673,36 +668,36 @@ function closeAbsenceModal() {
 }
 
 function reviewAbsence(lrn) {
-    // 1. Resolve alert in backend
+   
     fetch(`/SchoolDashboard/ResolveAbsenceAlert?lrn=${lrn}`, { method: 'POST' })
         .then(res => res.json())
         .then(data => {
             if (data.success) {
-                // --- UI UPDATE: DECREASE DASHBOARD CARD NUMBER ---
+            
                 const cardCountEl = document.getElementById('absenceReviewCount');
                 if (cardCountEl) {
                     let currentCardCount = parseInt(cardCountEl.innerText);
                     cardCountEl.innerText = Math.max(0, currentCardCount - 1);
                 }
 
-                // --- UI UPDATE: DECREASE BELL NOTIFICATION BADGE ---
+              
                 const badge = document.querySelector('.notif-badge');
                 if (badge) {
                     let currentNotifCount = parseInt(badge.innerText);
                     if (currentNotifCount > 1) {
                         badge.innerText = currentNotifCount - 1;
                     } else {
-                        badge.remove(); // Remove red bubble if 0
+                        badge.remove(); 
                     }
                 }
 
-                // 2. Standard flow
+             
                 closeAbsenceModal();
 
-                // 3. Navigate to student list
+              
                 window.location.hash = 'students';
 
-                // 4. Auto-open the profile
+               
                 setTimeout(() => {
                     const rows = document.querySelectorAll('#lguStudentTable tbody tr');
                     rows.forEach(row => {
@@ -719,7 +714,7 @@ function closeSuccessModal() {
     const modal = document.getElementById('successModal');
     if (modal) {
         modal.classList.remove('active');
-        // Optional: clear the URL hash
+     
         window.location.hash = "students";
     }
 }
@@ -753,8 +748,7 @@ function askConfirm(type, id, name) {
         icon.className = "fa-solid fa-rotate-left";
         yesBtn.style.background = "#0077b6";
 
-        // Action: Trigger your existing status update logic
-        // We'll call a simple fetch to update status to 'Active'
+       
         pendingAction = () => {
             fetch(`/SchoolDashboard/MarkAsActive?studentId=${id}`, { method: 'POST' })
                 .then(() => window.location.reload());
@@ -772,7 +766,7 @@ function closeConfirmModal() {
 // --- SCROLL SPY LOGIC ---
 window.addEventListener('scroll', () => {
     let current = "";
-    // 1. Get all your sections
+   
     const sections = document.querySelectorAll('section.main-content');
     const navLinks = document.querySelectorAll('.top-nav a');
 
@@ -780,14 +774,13 @@ window.addEventListener('scroll', () => {
         const sectionTop = section.offsetTop;
         const sectionHeight = section.clientHeight;
 
-        // Check if the scroll position is within the section
-        // (We subtract 200px to trigger the change slightly before reaching the top)
+       
         if (pageYOffset >= (sectionTop - 200)) {
             current = section.getAttribute('id');
         }
     });
 
-    // 2. Update the navbar links
+   
     navLinks.forEach(link => {
         link.classList.remove('active');
         if (link.getAttribute('href').includes(current)) {
@@ -810,7 +803,7 @@ function checkAddress(select) {
     }
 }
 
-/* --- LGU DASHBOARD UNIQUE PROFILE LOGIC --- */
+
 
 window.onclick = function (event) {
     if (!event.target.matches('.profile-btn') && !event.target.closest('.user-dropdown-modal')) {

@@ -1,10 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using MonitoringSystem.Data;
 using MonitoringSystem.Helpers;
 using MonitoringSystem.Models;
 using System;
 using System.Linq;
-using Microsoft.AspNetCore.Authorization;
 
 namespace MonitoringSystem.Controllers
 {
@@ -37,30 +38,48 @@ namespace MonitoringSystem.Controllers
             {
                 if (data == null) return Json(new { success = false, message = "Mapping Failed" });
 
+                // 1. Fetch the bus AND the assigned driver using .Include()
+                var bus = _context.Buses
+                                  .Include(b => b.Driver)
+                                  .FirstOrDefault(b => b.BusId == data.BusID);
 
+                // 2. Set Trip details
                 data.Date = DateTime.Now.ToString("MM/dd/yyyy");
                 data.StartTime = DateTime.Now.ToString("hh:mm tt");
                 data.Status = "In Progress";
                 data.TotalBoarded = 0;
-                data.DriverName = AccountController.CurrentUser?.FullName ?? "Driver";
 
+                // 3. Logic for Driver Name (from the Bus)
+                if (bus != null && bus.Driver != null)
+                {
+                    data.DriverName = bus.Driver.Fname + " " + bus.Driver.LName;
+                }
+                else
+                {
+                    data.DriverName = "Unassigned";
+                }
+
+                // Logic for Bus Aide (from the Logged-in User)
                 if (AccountController.CurrentUser != null)
+                {
                     data.UserID = AccountController.CurrentUser.UserID;
+                }
 
+                // 4. APPLYING SNAPSHOTS (So historical data doesn't change)
+                data.DriverNameAtTimeOfTrip = data.DriverName;
+                data.BusNumberAtTimeOfTrip = bus?.BusNumber ?? "Unknown";
 
-                var bus = _context.Buses.FirstOrDefault(b => b.BusId == data.BusID);
-
+                // --- ADDED THIS LINE FOR THE BUS AIDE SNAPSHOT ---
+                data.BusAideNameAtTimeOfTrip = AccountController.CurrentUser?.FullName ?? "Unassigned";
 
                 _context.Trips.Add(data);
                 _context.SaveChanges();
-
 
                 return Json(new
                 {
                     success = true,
                     dbTripID = data.TripID,
-
-                    busCapacity = bus?.Capacity ?? 50 // Default to 50 if bus is missing
+                    busCapacity = bus?.Capacity ?? 50
                 });
             }
             catch (Exception ex)
@@ -68,7 +87,6 @@ namespace MonitoringSystem.Controllers
                 return BadRequest(new { success = false, message = ex.Message });
             }
         }
-
 
         [HttpPost]
         public IActionResult RecordScan(string lrn, int tripId, string mode, bool isManual = false, string reason = "")
@@ -195,7 +213,7 @@ namespace MonitoringSystem.Controllers
             return Json(new { success = false, message = "Trip not found." });
         }
 
-        // GET THE PHONEBOOK
+        // offline database
         [HttpGet]
         public IActionResult GetOfflineDatabase()
         {
@@ -215,7 +233,7 @@ namespace MonitoringSystem.Controllers
             return Json(students);
         }
 
-        // (Run this when the signal returns)
+        // Run this when the signal returns
         [HttpPost]
         public IActionResult SyncOfflineScans([FromBody] List<OfflineScanModel> scans)
         {
@@ -227,12 +245,12 @@ namespace MonitoringSystem.Controllers
                 int count = 0;
                 foreach (var item in scans)
                 {
-                    // --- DEBUG SPY ---
+               
                     System.Diagnostics.Debug.WriteLine($"DEBUG: Processing LRN '{item.lrn}' for TripID {item.tripId}");
 
                     string cleanInput = item.lrn.Trim().ToLower();
 
-                    // 1. Find Student
+               
                     var student = _context.Students.FirstOrDefault(s => s.StudentLRN.Trim().ToLower() == cleanInput)
                                ?? _context.Students.FirstOrDefault(s => _context.QRCodes.Any(q => q.QRCodeValue.Trim().ToLower() == cleanInput && q.QRCodeID == s.QRCodeID));
 
@@ -242,7 +260,7 @@ namespace MonitoringSystem.Controllers
                         continue;
                     }
 
-                    // 2. Verify Trip
+            
                     bool tripExists = _context.Trips.Any(t => t.TripID == item.tripId);
                     if (!tripExists)
                     {
@@ -250,7 +268,7 @@ namespace MonitoringSystem.Controllers
                         continue;
                     }
 
-                    // 3. Process Scans
+                  
                     DateTime scanDateTime;
                     if (!DateTime.TryParse(item.time, out scanDateTime)) scanDateTime = DateTime.Now;
 

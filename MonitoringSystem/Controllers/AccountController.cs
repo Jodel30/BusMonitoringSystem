@@ -35,7 +35,7 @@ namespace MonitoringSystem.Controllers
 
             if (dbAccount != null)
             {
-                // 1. Check if account is locked
+                // Check if account is locked
                 if (dbAccount.LockoutEndTime.HasValue && dbAccount.LockoutEndTime.Value > DateTime.Now)
                 {
                     ViewBag.Error = "Too many failed attempts. Please try again in 5 minutes.";
@@ -52,16 +52,30 @@ namespace MonitoringSystem.Controllers
 
                 if (isPasswordCorrect)
                 {
-                    // 2. Reset failed attempts on success
                     dbAccount.FailedLoginAttempts = 0;
                     dbAccount.LockoutEndTime = null;
 
                     CurrentUser = dbAccount;
 
                     // Create Security Cookie
-                    var claims = new List<Claim> { new Claim(ClaimTypes.Name, dbAccount.Username), new Claim(ClaimTypes.Role, dbAccount.Role) };
+                    var claims = new List<Claim> {
+                new Claim(ClaimTypes.Name, dbAccount.Username),
+                new Claim(ClaimTypes.Role, dbAccount.Role)
+            };
+
                     var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
-                    await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(claimsIdentity));
+
+                    // --- FIX: Add AuthenticationProperties to persist the cookie ---
+                    var authProperties = new AuthenticationProperties
+                    {
+                        IsPersistent = true, // Keeps user logged in across browser sessions
+                        ExpiresUtc = DateTime.UtcNow.AddDays(7) // Cookie valid for 7 days
+                    };
+
+                    await HttpContext.SignInAsync(
+                        CookieAuthenticationDefaults.AuthenticationScheme,
+                        new ClaimsPrincipal(claimsIdentity),
+                        authProperties); // Pass authProperties here
 
                     // SAVE LOGIN LOG
                     _context.ActivityLogs.Add(new ActivityLog
@@ -81,7 +95,6 @@ namespace MonitoringSystem.Controllers
                 }
                 else
                 {
-                    // 3. Increment failed attempts on wrong password
                     dbAccount.FailedLoginAttempts++;
                     if (dbAccount.FailedLoginAttempts >= 5)
                     {
@@ -106,27 +119,36 @@ namespace MonitoringSystem.Controllers
         [HttpGet]
         public async Task<IActionResult> Logout()
         {
+            // 1. Destroy the Identity (The Cookie)
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+
+            // 2. Clear the static user (Optional but good for cleanup)
             CurrentUser = null;
-            return RedirectToAction("Login");
+
+            // 3. FORCE the browser to delete the session from its memory
+            Response.Headers["Cache-Control"] = "no-cache, no-store, must-revalidate";
+            Response.Headers["Pragma"] = "no-cache";
+            Response.Headers["Expires"] = "0";
+
+            return RedirectToAction("Login", "Account");
         }
 
         [HttpGet]
         public IActionResult GetMyProfile()
         {
-            // 1. Get the username from the authenticated cookie
+        
             var username = User.Identity?.Name;
 
             if (string.IsNullOrEmpty(username))
                 return Json(new { success = false });
 
-            // 2. Fetch the user fresh from the database
+        
             var user = _context.Users.FirstOrDefault(u => u.Username == username);
 
             if (user == null)
                 return Json(new { success = false });
 
-            // 3. Return the profile data
+
             return Json(new
             {
                 success = true,

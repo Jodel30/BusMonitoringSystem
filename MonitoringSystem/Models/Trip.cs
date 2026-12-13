@@ -7,6 +7,10 @@ namespace MonitoringSystem.Models
         [Key]
         public int TripID { get; set; }
 
+        public string DriverNameAtTimeOfTrip { get; set; }
+        public string BusNumberAtTimeOfTrip { get; set; }
+        public string BusAideNameAtTimeOfTrip { get; set; }
+
         public int? UserID { get; set; } // Foreign Key
         public string? TripSchedule { get; set; } // AM or PM
         public string? StartTime { get; set; }

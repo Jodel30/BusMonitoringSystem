@@ -82,12 +82,12 @@
         <!-- SECTION: STUDENTS -->
 
         <section class="main-content" id="students">
-            <!-- BANNER -->
+         
             <div class="report-banner">
                 <div class="report-text"><h1>Students</h1></div>
             </div>
 
-            <!-- STAT CARD -->
+        
             <div class="analytics-summary">
                 <div class="insight-card">
                     <div class="icon-box blue"><i class="fa-solid fa-users"></i></div>
@@ -99,7 +99,6 @@
                 </div>
             </div>
 
-            <!-- REGISTRATION TRIGGER -->
             <div class="report-filters glass-card">
                 <div class="filter-controls">
                     <h1 style="font-size: 30px; font-weight: 800;">
@@ -111,7 +110,7 @@
                 </button>
             </div>
 
-            <!-- 1. REGISTRATION MODAL -->
+            <!-- REGISTRATION MODAL -->
             <div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
                 <div class="modal-content glass-card registration-section" onclick="event.stopPropagation()">
                     <button class="btn-close-modal" onclick="closeModal()">&times;</button>
@@ -277,7 +276,7 @@
                 </div>
             </div>
 
-            <!-- 2. QR VIEW MODAL -->
+            <!--QR VIEW MODAL -->
             <div class="modal-overlay" id="qrModalOverlay" onclick="closeQRView()">
                 <div class="modal-content qr-view-box" onclick="event.stopPropagation()">
                     <button class="btn-close-modal" onclick="closeQRView()">&times;</button>
@@ -293,7 +292,7 @@
                         <p>Scan this code to verify boarding</p>
                     </div>
 
-                    <!-- ACTION BUTTONS -->
+                   
                     <div class="qr-action-footer">
                         <button class="btn-qr-action download" onclick="downloadQR()">
                             <i class="fa-solid fa-download"></i> Save as Image
@@ -305,7 +304,7 @@
                 </div>
             </div>
 
-            <!-- 3. STUDENT FULL INFO MODAL (Two-Column Design) -->
+            <!--STUDENT FULL INFO MODAL -->
             <div class="modal-overlay" id="schStudentInfoOverlay" onclick="closeSchInfoView()">
                 <div class="modal-content profile-modal-box" onclick="event.stopPropagation()">
                     <button class="btn-close-modal" onclick="closeSchInfoView()">&times;</button>
@@ -353,7 +352,7 @@
                     <button class="btn-close-modal" onclick="closeUpdateModal()">&times;</button>
 
                     <div class="profile-container">
-                        <!-- LEFT SIDE: VISUAL IDENTITY -->
+                       
                         <div class="profile-sidebar" style="background: linear-gradient(180deg, #1e293b 0%, #0077b6 100%);">
                             <div class="profile-photo-frame" style="background: rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; border: 4px solid rgba(255,255,255,0.2);">
                                 <i class="fa-solid fa-user-pen" style="font-size: 60px; color: white;"></i>
@@ -362,7 +361,7 @@
                             <span class="badge-role" style="background: #A3DE83; color: black; border:none; margin-top:10px;">Active</span>
                         </div>
 
-                        <!-- RIGHT SIDE: EDIT FORM -->
+                       
                         <div class="profile-details">
                             <h4><i class="fa-solid fa-pen-to-square"></i> Edit Student Information</h4>
 
@@ -432,12 +431,12 @@
             </div>
 
             <div class="report-filters glass-card">
-                <!-- LEFT SIDE -->
+                
                 <div id="sch-rp-visual-badge" class="report-brand-box">
                     <div class="filter-controls"><h1 style="font-size: 24px; font-weight: 800;">Transport Activity Overview</h1></div>
                 </div>
 
-                <!-- CENTER AREA -->
+               
                 <div id="sch-rp-filter-area" style="display: none; gap: 20px; align-items: center; flex: 1; justify-content: center;">
                     <div class="report-view-toggle">
                         <button class="toggle-btn active" onclick="sch_switchReport('daily', this)">Daily</button>
@@ -458,6 +457,7 @@
                     View Transport Activity <i class="fa-solid fa-arrow-right"></i>
                 </button>
             </div>
+
             <!-- ADMIN SYSTEM ALERT MODAL -->
             <div class="modal-overlay" id="schAlertOverlay" onclick="sch_closeAlert()">
                 <div class="modal-content system-alert-box" onclick="event.stopPropagation()">
@@ -515,7 +515,7 @@
                                 <td>@trip.TotalBoarded </td>
                                 <td><span class="status success">Completed</span></td>
                                 <td>
-                                    <!-- ACTION BUTTON -->
+                                 
                                             <button type="button" class="btn-view-info"
                                                     onclick="viewTripDetails(
                     '@trip.TripID','@trip.Date','@trip.DriverName',
@@ -590,7 +590,7 @@
                 <div class="report-text"><h1>Archive</h1></div>
             </div>
 
-            <!-- STAT CARD -->
+            
             <div class="analytics-summary">
                 <div class="insight-card">
                     <div class="icon-box blue"><i class="fa-solid fa-users"></i></div>
@@ -613,19 +613,19 @@
                     <!-- ARCHIVE CALENDAR FILTER AREA -->
                     <div id="arch-filter-area" style="display: flex; gap: 20px; align-items: center; justify-content: center; margin-bottom: 25px;">
 
-                        <!-- MODE TOGGLE -->
+                        
                         <div class="report-view-toggle">
                             <button class="toggle-btn active" onclick="arch_switchFilter('all', this)">All Time</button>
                             <button class="toggle-btn" onclick="arch_switchFilter('yearly', this)">Yearly</button>
                             <button class="toggle-btn" onclick="arch_switchFilter('monthly', this)">Monthly</button>
                         </div>
 
-                        <!-- DYNAMIC INPUT: YEARLY (Simple Number Input) -->
+                        <!--YEARLY -->
                         <div class="filter-controls" id="arch-year-box" style="display:none;">
                             <input type="number" id="arch-year-input" class="modern-input" placeholder="YYYY" min="2020" max="2099" onchange="filterArchiveTable()">
                         </div>
 
-                        <!-- DYNAMIC INPUT: MONTHLY (Calendar Month Picker) -->
+                        <!--MONTHLY -->
                         <div class="filter-controls" id="arch-month-box" style="display:none;">
                             <input type="month" id="arch-month-input" class="modern-input" onchange="filterArchiveTable()">
                         </div>
@@ -687,7 +687,7 @@
                         </tbody>
                     </table>
             </div>
-                <!-- UNIFIED CONFIRMATION MODAL -->
+                <!--CONFIRMATION MODAL -->
                 <div class="modal-overlay" id="customConfirmModal">
                     <div class="modal-content confirm-box">
                         <div id="confirm-icon-box" class="confirm-icon">
@@ -714,8 +714,7 @@
             <div class="notif-body">
                 @if (totalAlerts > 0)
                 {
-                    <!-- 1. GRADE LEVEL UPDATES (Red Alert) -->
-                    <!-- We now check the count from the database records -->
+                    
                     @if (reviewAlertCount > 0)
                     {
                         <div class="notif-item alert" onclick="openNeedsUpdateModal(); toggleNotifModal();">
@@ -730,7 +729,7 @@
                         </div>
                     }
 
-                    <!-- 2. QR REPLACEMENT (Orange Warning) -->
+                    <!--QR REPLACEMENT  -->
                     @if (qrReplacementCount > 0)
                     {
                         <div class="notif-item warning" onclick="openFrequentManualModal(); toggleNotifModal();" style="border-top: 1px solid #f1f5f9;">
@@ -745,7 +744,7 @@
                         </div>
                     }
 
-                    <!-- 3. PROLONGED ABSENCE (Grey Info) -->
+                    <!-- PROLONGED ABSENCE  -->
                     @if (absenceAlertCount > 0)
                     {
                         <div class="notif-item info" onclick="openAbsenceModal(); toggleNotifModal();" style="border-top: 1px solid #f1f5f9;">
@@ -762,7 +761,7 @@
                 }
                 else
                 {
-                    <!-- EMPTY STATE: SHOWS ONLY IF totalAlerts is 0 -->
+                    <!-- EMPTY STATE -->
                     <div style="padding: 40px 20px; text-align: center; color: #94a3b8;">
                         <i class="fa-solid fa-circle-check" style="font-size: 30px; color: #2ecc71; margin-bottom: 10px; display: block;"></i>
                         <p style="font-size: 13px; margin: 0;">Your system is all caught up!</p>
@@ -799,7 +798,6 @@
                                 <th>Student Name</th>
                                 <th>School Id</th>
                                 <th style="text-align:center;">Manual Scans</th>
-                                <th>Status</th>
                                 <th style="text-align:center;">Action</th>
                             </tr>
                         </thead>
@@ -812,13 +810,9 @@
                                     <td style="text-align:center;">
                                         <span style="color:#ef4444; font-weight:800;">@student.ManualCheckInCount</span>
                                     </td>
+                                    
                                     <td style="text-align:center;">
-                                        <span class="status-pill" style="background:#e0f2fe; color:#0369a1; padding: 4px 12px; border-radius: 50px; font-size: 11px; font-weight: 800; text-transform: uppercase;">
-                                            Pending
-                                        </span>
-                                    </td>
-                                    <td style="text-align:center;">
-                                        <!-- REVIEW BUTTON -->
+                                     
                                         <button class="btn-view-info"
                                                 onclick="reviewStudentQR('@student.StudentLRN')">
                                             <i class="fa-solid fa-magnifying-glass"></i> Review
@@ -831,7 +825,7 @@
                 </div>
             </div>
         </div>
-        <!-- MODAL: STUDENTS NEEDING UPDATE LIST -->
+        <!-- MODAL STUDENTS NEEDING UPDATE LIST -->
         <div class="modal-overlay" id="needsUpdateModal" onclick="closeUpdateAlertModal()">
             <div class="modal-content glass-card" onclick="event.stopPropagation()" style="max-width: 800px !important;">
                 <button class="btn-close-modal" onclick="closeUpdateAlertModal()">&times;</button>
@@ -852,7 +846,6 @@
                             <tr>
                                 <th>Student Name</th>
                                 <th>Date Registered</th>
-                                <th style="text-align:center;">Status</th>
                                 <th style="text-align:center;">Action</th>
                             </tr>
                         </thead>
@@ -862,11 +855,6 @@
                                 <tr id="row-@student.StudentLRN">
                                     <td><strong>@student.FirstName @student.LastName</strong></td>
                                     <td>@student.DateRegistered</td>
-                                    <td style="text-align:center;">
-                                        <span class="status-pill" style="background:#e0f2fe; color:#0369a1; padding: 4px 12px; border-radius: 50px; font-size: 11px; font-weight: 800;">
-                                            PENDING
-                                        </span>
-                                    </td>
                                     <td style="text-align:center;">
                                         <button class="btn-view-info" style="background:#1e293b;"
                                                 onclick="reviewForUpdate('@student.StudentLRN')">
@@ -900,7 +888,6 @@
                             <tr>
                                 <th>Student Name</th>
                                 <th>Trips(30 days)</th>
-                                <th style="text-align:center;">Status</th>
                                 <th style="text-align:center;">Action</th>
                             </tr>
                         </thead>
@@ -910,12 +897,6 @@
                                 <tr>
                                     <td><strong>@student.FirstName @student.LastName</strong></td>
                                     <td>@(string.IsNullOrEmpty(student.LastBoardingDate) ? "Never Boarded" : student.LastBoardingDate)</td>
-                                    <td style="text-align:center;">
-                                        
-                                        <span class="status-pill" style="background:#e0f2fe; color:#0369a1; padding: 4px 12px; border-radius: 50px; font-size: 11px; font-weight: 800; text-transform: uppercase;">
-                                            Pending
-                                        </span>
-                                    </td>
                                     <td style="text-align:center;">
                                         <button class="btn-view-info" style="background:#1e293b;"
                                                 onclick="reviewAbsence('@student.StudentLRN')">
@@ -930,9 +911,9 @@
             </div>
         </div>
     </div>
-    <!-- jsPDF (The core PDF engine) -->
+    <!-- jsPDF-->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <!-- jsPDF-AutoTable (The table-building plugin) -->
+    <!-- jsPDF-AutoTable-->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
     <script src="~/js/School.js" asp-append-version="true"></script>
 </body>

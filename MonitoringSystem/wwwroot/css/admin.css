@@ -769,21 +769,21 @@ hr {
         padding: 30px;
     }
 }
-/* THE NEW VIEW STUDENT INFO BUTTON */
+
 .btn-view-info {
-    background: #0077b6; /* Brand Blue */
+    background: #0077b6; 
     color: white;
     border: none;
     padding: 8px 16px;
     border-radius: 8px;
-    font-size: 12px; /* Small and professional */
+    font-size: 12px;
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     gap: 8px; 
     transition: all 0.3s ease;
-    white-space: nowrap; /
+    white-space: nowrap; 
     box-shadow: 0 4px 10px rgba(0, 119, 182, 0.1);
 }
 
@@ -792,7 +792,7 @@ hr {
     }
 
     .btn-view-info:hover {
-        background: #102a43; /* Dark Navy on hover */
+        background: #102a43; 
         transform: translateY(-2px);
         box-shadow: 0 6px 15px rgba(16, 42, 67, 0.2);
     }
@@ -801,11 +801,11 @@ hr {
         transform: translateY(0);
     }
 
-/* Ensure the table cell handles the wider button nicely */
+
 .modern-table td {
     vertical-align: middle;
 }
-/* Table Status Pills */
+
 .status-pill {
     padding: 4px 12px;
     border-radius: 50px;
@@ -873,7 +873,7 @@ hr {
 }
 /* DELETE BUTTON STYLING */
 .btn-delete {
-    background: #ef4444; /* Standard Danger Red */
+    background: #ef4444; 
     color: white;
     border: none;
     padding: 8px 16px;
@@ -889,7 +889,7 @@ hr {
 }
 
     .btn-delete:hover {
-        background: #b91c1c; /* Darker red */
+        background: #b91c1c;
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
     }
@@ -1067,7 +1067,7 @@ hr {
     letter-spacing: 2px;
 }
 
-/* BUTTONS IN FOOTER */
+
 .qr-action-footer {
     display: flex;
     gap: 10px;
@@ -1108,21 +1108,21 @@ hr {
 .qr-print-title {
     display: none;
 }
-/* PRINT LOGIC:  */
+
 @media print {
-    /* 1. Make the background of the website invisible */
+    
     body * {
         visibility: hidden;
     }
 
-    /* 2. Force the QR Card and everything inside it to be solid */
+    
     #printable-qr-card,
     #printable-qr-card * {
         visibility: visible !important;
-        display: block !important; /* THE FIX: Forces the 'display: none' title to show on paper */
+        display: block !important; 
     }
 
-    /* 3. CENTER THE CARD ON THE PHYSICAL PAPER */
+  
     #printable-qr-card {
         position: fixed;
         top: 50%;
@@ -1137,7 +1137,7 @@ hr {
         padding: 0 !important;
     }
 
-    /* 4. STYLE THE TOP TITLE (Now only visible on paper) */
+  
     .qr-print-title {
         font-family: 'Segoe UI', sans-serif;
         font-size: 26pt !important;
@@ -1148,7 +1148,7 @@ hr {
         border: none !important;
     }
 
-    /* 5. STYLE THE QR CODE IMAGE */
+  
     #fullSizeQR {
         width: 90mm !important;
         height: 90mm !important;
@@ -1157,7 +1157,7 @@ hr {
         padding: 10px;
     }
 
-    /* 6. STYLE THE BOTTOM NAME */
+ 
     #qr-modal-name {
         font-family: 'Segoe UI', sans-serif;
         font-size: 26pt !important;
@@ -1167,7 +1167,7 @@ hr {
         text-align: center;
     }
 
-    /* 7. FORCE 1 PAGE ONLY & REMOVE MARGINS */
+    
     @page {
         size: portrait;
         margin: 0;
@@ -1198,6 +1198,7 @@ hr {
     gap: 15px;
     margin-left: 30px;
 }
+
 /* SUCCESS MODAL STYLING */
 .success-box {
     max-width: 400px !important;
@@ -1274,7 +1275,7 @@ hr {
         border: none;
         transition: 0.3s;
     }
-/* Ensure the toggle container is a light grey */
+
 .report-view-toggle {
     background: #f1f5f9 !important;
     padding: 5px;
@@ -1283,7 +1284,7 @@ hr {
     gap: 5px;
 }
 
-    /* Base button style */
+
     .report-view-toggle .toggle-btn {
         background: transparent;
         border: none;
@@ -1294,7 +1295,7 @@ hr {
         transition: 0.3s;
     }
 
-        /* THE FIX: The white background for the active button */
+       
  
         .report-view-toggle .toggle-btn.active {
             background-color: #ffffff !important;
@@ -1303,17 +1304,17 @@ hr {
             border-radius: 8px;
             font-weight: 800;
         }
-/* USER DROPDOWN MODAL */
+
 .user-dropdown-modal {
     position: absolute;
-    top: 60px; /* Position it below the icon */
+    top: 60px; 
     right: 0;
     width: 280px;
     background: white;
     border-radius: 20px;
     box-shadow: 0 15px 40px rgba(0, 119, 182, 0.15);
     z-index: 5000;
-    display: none; /* Hidden by default */
+    display: none; 
     overflow: hidden;
     border: 1px solid #e2e8f0;
     animation: dropSlideDown 0.3s ease-out forwards;
@@ -1421,7 +1422,7 @@ hr {
     .btn-logout-pro:hover {
         background: #fee2e2;
     }
-/* Update the ID to match the new unique one */
+
 #lgu_profileBox {
     position: absolute;
     top: 60px;
@@ -1431,12 +1432,12 @@ hr {
     border-radius: 20px;
     box-shadow: 0 15px 40px rgba(0, 119, 182, 0.15);
     z-index: 5000;
-    display: none; /* Hidden by default */
+    display: none; 
     overflow: hidden;
     border: 1px solid #e2e8f0;
     animation: dropSlideDown 0.3s ease-out forwards;
 }
-/* ADMIN SYSTEM ALERT STYLING */
+
 .system-alert-box {
     max-width: 340px !important;
     padding: 35px !important;
@@ -1468,7 +1469,7 @@ hr {
     margin-bottom: 20px;
 }
 
-/* THE SCROLLABLE AREA */
+
 .activity-logs-scroll {
     max-height: 350px;
     overflow-y: auto;
@@ -1482,17 +1483,17 @@ hr {
     }
 
     .activity-logs-scroll::-webkit-scrollbar-track {
-        background: #f1f5f9; /* Light grey track */
+        background: #f1f5f9;
         border-radius: 10px;
     }
 
     .activity-logs-scroll::-webkit-scrollbar-thumb {
-        background: #0077b6; /* Brand Blue thumb */
+        background: #0077b6; 
         border-radius: 10px;
     }
 
         .activity-logs-scroll::-webkit-scrollbar-thumb:hover {
-            background: #102a43; /* Darker blue on hover */
+            background: #102a43; 
         }
 
 
@@ -1501,13 +1502,9 @@ hr {
         top: 0;
         background: white;
         z-index: 10;
-        box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.05); /* Subtle line under header */
+        box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.05); 
     }
-/* ==========================================
-   RESPONSIVE OVERRIDES (MOBILE & TABLET)
-   ========================================== */
 
-/* 1. TABLET VIEW (Under 1200px) */
 @media (max-width: 1200px) {
     .top-nav {
         width: 98%;
@@ -1520,7 +1517,7 @@ hr {
         }
 
     .stats-grid {
-        grid-template-columns: repeat(2, 1fr); /* 2x2 Grid instead of 4 */
+        grid-template-columns: repeat(2, 1fr); 
         margin-top: -20px;
     }
 
@@ -1533,10 +1530,10 @@ hr {
     }
 }
 
-/* 2. SMALL TABLET / LARGE PHONE (Under 992px) */
+/* SMALL TABLET (Under 992px) */
 @media (max-width: 992px) {
     .hero-banner {
-        flex-direction: column; /* Stack text and image */
+        flex-direction: column; 
         text-align: center;
         gap: 30px;
     }
@@ -1551,7 +1548,7 @@ hr {
     }
 
     .form-grid {
-        grid-template-columns: repeat(2, 1fr); /* 2 columns for forms */
+        grid-template-columns: repeat(2, 1fr); 
     }
 
     .full-width {
@@ -1585,7 +1582,7 @@ hr {
     }
 
     .stats-grid {
-        grid-template-columns: 1fr; /* Stack stats 1 per row */
+        grid-template-columns: 1fr; 
         padding: 0 20px;
     }
 
@@ -1597,9 +1594,9 @@ hr {
         font-size: 26px;
     }
 
-    /* Profile Modal Responsiveness */
+    
     .profile-container {
-        flex-direction: column; /* Stack photo on top of details */
+        flex-direction: column; 
     }
 
     .profile-sidebar {
@@ -1611,7 +1608,7 @@ hr {
     }
 
     .info-grid {
-        grid-template-columns: 1fr; /* Info items 1 per row */
+        grid-template-columns: 1fr; 
     }
 
     .info-item.full {
@@ -1620,7 +1617,7 @@ hr {
 
     /* Registration Form */
     .form-grid {
-        grid-template-columns: 1fr; /* Stack form fields */
+        grid-template-columns: 1fr; 
     }
 
     .full-width {
@@ -1632,22 +1629,22 @@ hr {
         text-align: center;
     }
 
-    /* Success/Confirm Modals */
+   
     .modal-content {
         width: 95%;
         padding: 20px !important;
     }
 
-    /* Tables */
+  
     .activity-logs-scroll {
-        overflow-x: auto; /* Allow horizontal swipe for long tables */
+        overflow-x: auto; 
     }
 
     .modern-table {
-        min-width: 600px; /* Keeps table from squishing too much */
+        min-width: 600px; 
     }
 
-    /* Action Buttons in Table */
+    
     .action-buttons-container {
         margin-left: 0;
         justify-content: center;
@@ -1655,7 +1652,7 @@ hr {
     }
 }
 
-/* 4. VERY SMALL PHONES (Under 480px) */
+/* VERY SMALL PHONES (Under 480px) */
 @media (max-width: 480px) {
     .top-nav {
         border-radius: 15px;
@@ -1678,7 +1675,7 @@ hr {
     }
 
     .btn-primary-form, .btn-secondary {
-        width: 100%; /* Full width buttons for easy tapping */
+        width: 100%; 
     }
 
     .form-footer {

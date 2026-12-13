@@ -1,4 +1,4 @@
-﻿/*  GLOBAL LAYOUT & RESPONSIVENESS*/
+﻿
 body {
     margin: 0;
     padding: 0;
@@ -10,7 +10,7 @@ body {
     min-height: 100vh;
 }
 
-/* THE CONTAINER: Fixed "Phone" size on desktop, Full-screen on mobile */
+
 .mobile-container {
     width: 100%;
     max-width: 420px;
@@ -25,7 +25,7 @@ body {
     transition: all 0.3s ease;
 }
 
-/* DESKTOP DECORATION (Phone Frame) */
+
 @media (min-width: 501px) {
     .mobile-container {
         border: 8px solid #1a1a1a;
@@ -33,7 +33,7 @@ body {
     }
 }
 
-/* MOBILE ADJUSTMENTS (Real phone screens) */
+
 @media (max-width: 500px) {
     body {
         background-color: #f0f7ff;
@@ -47,9 +47,7 @@ body {
     }
 }
 
-/* ==========================================
-   2. APP HEADER & SIDEBAR
-   ========================================== */
+
 .app-header {
     flex-shrink: 0;
     background: linear-gradient(135deg, #102a43 0%, #0077b6 100%);
@@ -108,9 +106,7 @@ body {
                 width: 20px;
             }
 
-/* ==========================================
-   3. CONTENT SECTIONS (SCROLLABLE MIDDLE)
-   ========================================== */
+
 .content-section {
     flex: 1;
     padding: 20px;
@@ -151,9 +147,7 @@ body {
         box-shadow: 0 4px 10px rgba(0,0,0,0.05);
     }
 
-/* ==========================================
-   4. STUDENT CARDS & HERO BANNER
-   ========================================== */
+
 .student-item {
     background: white;
     padding: 15px;
@@ -236,9 +230,6 @@ body {
         height: 70px;
     }
 }
-/* ==========================================
-   5. SCANNER & TRIP BUTTONS
-   ========================================== */
 .qr-frame {
     width: min(220px, 70vw);
     height: min(220px, 70vw);
@@ -298,9 +289,7 @@ body {
     gap: 10px;
 }
 
-/* ==========================================
-   6. ANALYTICS CARDS (Stats)
-   ========================================== */
+
 .insight-card {
     background: linear-gradient(135deg, #102a43 0%, #0077b6 100%);
     border-radius: 20px;
@@ -338,9 +327,7 @@ body {
     opacity: 0.15;
 }
 
-/* ==========================================
-   7. MODALS & SYSTEM ALERTS
-   ========================================== */
+
 .modal-overlay, #systemAlertModal, #startTripModal {
     position: absolute;
     inset: 0;
@@ -399,9 +386,7 @@ body {
     color: #f59e0b;
 }
 
-/* ==========================================
-   8. TABLES & PROFILE DROPDOWN
-   ========================================== */
+
 .activity-logs-scroll {
     width: 100%;
     overflow-x: auto;
@@ -472,7 +457,7 @@ body {
         background: #fee2e2;
     }
 
-/* UTILITY CLASSES */
+
 .overlay-bg {
     position: absolute;
     inset: 0;
@@ -489,25 +474,23 @@ body {
     display: none !important;
 }
 
-/* ==========================================
-   FIXED PROFILE DROPDOWN INTERNAL STYLES
-   ========================================== */
+
 
 .drv-profile-dropdown {
     position: absolute;
-    top: 60px; /* Positions it right below the header */
+    top: 60px;
     right: 15px;
     width: 260px;
     background: white;
     border-radius: 20px;
     box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
     z-index: 6000;
-    display: none; /* Controlled by JS toggle */
+    display: none;
     overflow: hidden;
     border: 1px solid #e2e8f0;
 }
 
-/* Header inside the dropdown */
+
 .drv-drop-header {
     padding: 20px;
     background: #f8fafc;
@@ -542,7 +525,7 @@ body {
     text-transform: uppercase;
 }
 
-/* Body items inside the dropdown */
+
 .drv-drop-body {
     padding: 10px 0;
 }
@@ -579,7 +562,7 @@ body {
         font-weight: 600;
     }
 
-/* Footer / Logout Area */
+
 .drv-drop-footer {
     padding: 15px;
     border-top: 1px solid #f1f5f9;
@@ -609,7 +592,7 @@ body {
     width: 100%;
     padding: 16px;
     border: none;
-    border-radius: 16px; /* Modern rounded look */
+    border-radius: 16px; 
     font-size: 16px;
     font-weight: 800;
     color: white;
@@ -620,7 +603,7 @@ body {
 }
 
     .btn-alert-primary:active {
-        transform: scale(0.98); /* Slight click effect */
+        transform: scale(0.98); 
     }
 
 
@@ -631,8 +614,8 @@ body {
     border-radius: 16px;
     font-size: 15px;
     font-weight: 700;
-    color: #64748b; /* Muted slate color */
-    background: #f1f5f9; /* Light grey background */
+    color: #64748b; 
+    background: #f1f5f9; 
     cursor: pointer;
     transition: background 0.2s;
 }
@@ -641,7 +624,7 @@ body {
         background: #e2e8f0;
     }
 
-/* Modal text styling */
+
 .system-alert-box h3 {
     margin: 0 0 10px;
     color: #102a43;
@@ -656,11 +639,8 @@ body {
     line-height: 1.5;
 }
 
-/* ==========================================
-   FIXED ACTIVE SCANNER UI STYLES
-   ========================================== */
 
-/* 1. THE LIVE COUNTER CARD (Top Gradient Card) */
+
 .boarding-stats-card {
     background: linear-gradient(135deg, #102a43 0%, #0077b6 100%);
     padding: 20px 25px;
@@ -712,23 +692,23 @@ body {
     display: inline-block;
 }
 
-/* 3. THE QR SCANNER FRAME (Dashed Box) */
+
 .qr-frame {
     width: 240px;
     height: 240px;
-    border: 5px dashed #0077b6; /* Thicker dashed border */
+    border: 5px dashed #0077b6;
     margin: 30px auto;
     border-radius: 35px;
     display: flex;
     justify-content: center;
     align-items: center;
     background: white;
-    color: #dce7f1; /* Faded icon color */
+    color: #dce7f1; 
     font-size: 90px;
     box-shadow: inset 0 0 20px rgba(0, 119, 182, 0.05);
 }
 
-/* 4. THE MAIN SCAN BUTTON (Blue Button) */
+
 .btn-main {
     background: #0077b6;
     color: white;
@@ -772,5 +752,5 @@ body {
 }
 
     .btn-end-trip:hover {
-        background: #fee2e2; /* Light red hover */
+        background: #fee2e2; 
     }

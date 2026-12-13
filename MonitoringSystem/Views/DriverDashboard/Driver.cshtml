@@ -34,7 +34,7 @@ Layout = null;
         <div class="app-header">
             <i class="fas fa-bars fa-lg" onclick="toggleMenu()" style="cursor:pointer"></i>
             <h2 id="header-title">STMS</h2>
-            <!-- THE TRIGGER: Profile Icon -->
+            
             <div class="drv-user-trigger" onclick="drv_toggleProfile()">
                 <i class="fas fa-user-circle fa-lg"></i>
             </div>
@@ -47,7 +47,7 @@ Layout = null;
                     </div>
                     <div class="drv-info">
                         <strong id="drv-name">Loading...</strong>
-                        <span id="drv-role">Driver</span>
+                        <span id="drv-role">Bus Aide</span>
                     </div>
                 </div>
 
@@ -79,7 +79,7 @@ Layout = null;
         <!-- SECTION 1: SCAN -->
         <div id="scan" class="content-section active">
             <div class="scan-container">
-                <!-- HEADER HERO -->
+              
                 <div class="hero-banner" id="main-title">
                     <div class="hero-text">
                         <h1>Student Transport<br>Monitoring System</h1>
@@ -91,16 +91,16 @@ Layout = null;
                 </div>
 
 
-                <!-- STATE 1: TRIP SELECTION -->
+                <!-- TRIP SELECTION -->
                 <div id="trip-idle-state" class="trip-action-container">
                     <button id="btn-start" class="btn-trip start" onclick="openStartTripModal()">
                         <i class="fa-solid fa-play"></i> Start Trip
                     </button>
                 </div>
 
-                <!-- STATE 2: SCANNER UI -->
+                <!-- SCANNER UI -->
                 <div id="active-scanner-ui" style="display: none;">
-                    <!-- LIVE COUNTER CARD -->
+                 
                     <div class="boarding-stats-card" onclick="switchSection('onboard')" style="cursor: pointer;">
                         <div class="stats-icon">
                             <i class="fa-solid fa-users"></i>
@@ -127,7 +127,7 @@ Layout = null;
                                Boarding Scan
                             </button>
                             <button class="btn-main" id="dropoff-btn" onclick="startScanner('dropoff')" style="flex: 1; background: #0891b2;">
-                                Drop-OFF Scan
+                                Drop-Off Scan
                             </button>
                         </div>
                         <button class="btn-main" id="stop-btn" style="display:none; background: #e74c3c;" onclick="stopScanner()">
@@ -140,9 +140,9 @@ Layout = null;
                     </button>
                 </div>
 
-                <!-- STATE 3: SUCCESS MESSAGE -->
+                <!--  SUCCESS MESSAGE -->
                 <div id="scan-success" style="display:none; text-align:center; padding: 20px;">
-                    <!-- SUCCESS COUNTER MINI-CARD -->
+                    
                     <div class="mini-count-success" style="margin-bottom: 50px;">
                         Total Boarded: <strong id="success-live-count">0</strong>
                     </div>
@@ -164,12 +164,12 @@ Layout = null;
                     </div>
 
                     <div style="display: flex; flex-direction: column; gap: 12px; width: 100%;">
-                        <!-- Button 1: Immediate Scan -->
+                       
                         <button class="btn-main" onclick="scanNextNow()">
                             <i class="fa-solid fa-qrcode" style="margin-right:10px;"></i> Scan Next Student
                         </button>
 
-                        <!-- Button 2: Go back to "Tap to Scan" screen -->
+                        
                         <button class="btn-end-trip" style="border-color: #94a3b8; color: #64748b; margin-top:0;" onclick="resetScanner()">
                             <i class="fa-solid fa-arrow-left" style="margin-right:10px;"></i> Back
                         </button>
@@ -319,13 +319,14 @@ Layout = null;
                     </select>
                 </div>
                 <div class="alert-footer" style="display:flex; flex-direction:column; gap:10px;">
-                    <!-- This button will trigger the actual handleStart -->
+                   
                     <button class="btn-alert-primary" onclick="confirmAndStart()">Yes, Start Now</button>
                     <button class="btn-alert-secondary" onclick="closeStartModal()">Cancel</button>
                 </div>
             </div>
         </div>
     </div>
+
     <!-- LOGOUT CONFIRMATION MODAL -->
     <div class="modal-overlay" id="logoutConfirmModal" style="display:none; position:fixed; inset:0; background:rgba(16, 42, 67, 0.6); backdrop-filter:blur(5px); z-index:9999; justify-content:center; align-items:center;">
         <div class="system-alert-box" style="background:white; width:85%; max-width:320px; padding:30px; border-radius:25px; text-align:center; box-shadow:0 15px 40px rgba(0,0,0,0.2);">
@@ -338,13 +339,13 @@ Layout = null;
             <p style="color:#64748b; font-size:14px; line-height:1.5; margin-bottom:25px;">Are you sure you want to Log Out?</p>
 
             <div style="display:flex; flex-direction:column; gap:12px; width:100%;">
-                <!-- Logout Action -->
+                
                 <button onclick="window.location.href='/Account/Login'"
                         style="width:100%; padding:15px; border:none; border-radius:15px; background:#ef4444; color:white; font-weight:800; font-size:16px; cursor:pointer;">
                     Yes, Log Out
                 </button>
 
-                <!-- Cancel Action -->
+                
                 <button onclick="closeLogoutModal()"
                         style="width:100%; padding:15px; border:none; border-radius:15px; background:#f1f5f9; color:#64748b; font-weight:700; font-size:15px; cursor:pointer;">
                     Cancel

@@ -16,11 +16,11 @@ function closeAccountModalOutside(e) {
 }
 
 function openAccountUpdateModal(username, password , isActive) {
-    // 1. Fill the hidden field and the visible input
+
     document.getElementById('upd-original-username').value = username;
     document.getElementById('upd-new-username').value = username;
     document.getElementById('upd-is-active').value = isActive;
-    // 2. Open the modal using the CORRECT ID from your HTML
+
     const modal = document.getElementById('accountUpdateOverlay');
     if (modal) {
         modal.classList.add('active');
@@ -28,7 +28,7 @@ function openAccountUpdateModal(username, password , isActive) {
     }
 }
 
-/* --- FIX: Matches the close button in your HTML --- */
+
 function closeAccountUpdateModal() {
     const modal = document.getElementById('accountUpdateOverlay');
     if (modal) {
@@ -39,24 +39,24 @@ function closeAccountUpdateModal() {
 function updateRoleFields() {
     const role = document.getElementById('roleSelector').value;
 
-    // 1. Get all containers
+   
     const sections = {
         'lgu': document.getElementById('fields-lgu'),
         'school': document.getElementById('fields-school'),
         'driver': document.getElementById('fields-driver')
     };
 
-    // 2. Hide everything and DISABLE all internal inputs
+  
     for (let key in sections) {
         if (sections[key]) {
             sections[key].style.display = 'none';
-            // Disable all inputs inside this section so they don't send empty data
+            
             const inputs = sections[key].querySelectorAll('input');
             inputs.forEach(input => input.disabled = true);
         }
     }
 
-    // 3. Show the selected section and ENABLE its inputs
+   
     if (sections[role]) {
         sections[role].style.display = 'block';
         const activeInputs = sections[role].querySelectorAll('input');
@@ -66,7 +66,7 @@ function updateRoleFields() {
 
 let currentStudentLogs = [];
 
-/*STUDENT REGISTRY MODULE (WITH ALERTS)*/
+
 
 function toggleStudentReports() {
     const container = document.getElementById('stu-filter-area');
@@ -74,16 +74,15 @@ function toggleStudentReports() {
     const badge = document.getElementById('stu-badge-wrapper');
 
     if (container.style.display === 'none' || container.style.display === '') {
-        // 1. OPEN MODE: Show filters
+    
         container.style.display = 'flex';
         if (badge) badge.style.display = 'none';
 
         btn.innerHTML = 'Generate Report <i class="fa-solid fa-check"></i>';
-        btn.style.background = '#102a43'; // Navy Blue
+        btn.style.background = '#102a43'; 
     }
     else {
-        // 2. GENERATE MODE: 
-        // Run the filter logic. It returns the number of students found.
+      
         const foundCount = applyStudentTableFilters();
 
         if (foundCount > 0) {
@@ -91,14 +90,13 @@ function toggleStudentReports() {
             container.style.display = 'none';
             if (badge) badge.style.display = 'flex';
             btn.innerHTML = 'View Trip Summary <i class="fa-solid fa-arrow-right"></i>';
-            btn.style.background = ''; // Reverts to CSS gradient
+            btn.style.background = ''; 
             console.log(`Success: Found ${foundCount} students.`);
         }
         else {
-            // ERROR: No students found, show modal and KEEP bar open
+            
             stu_showSystemAlert("No Records Found", "No students match the selected Address and Grade. Try a different combination.");
 
-            // Optional: Reset table to show everyone again so it's not blank
             const rows = document.querySelectorAll("#lguStudentTable tbody tr");
             rows.forEach(row => row.style.display = "");
         }
@@ -178,7 +176,7 @@ function filterLguTable() {
 }
 // --- STUDENT PROFILE MODAL ---
 function viewStudentInfo(photo, name, lrn, grade, section, address, parent, contact, sid) {
-    // 1. Reset UI
+  
     const historyBody = document.getElementById('boarding-history-body');
     const totalTripsEl = document.getElementById('info-total-trips');
     const manualCountEl = document.getElementById('info-manual-scans');
@@ -187,7 +185,7 @@ function viewStudentInfo(photo, name, lrn, grade, section, address, parent, cont
     if (totalTripsEl) totalTripsEl.innerText = "0";
     if (manualCountEl) manualCountEl.innerText = "0";
 
-    // 2. SET STATIC INFO
+    
     document.getElementById('info-name').innerText = name;
     document.getElementById('info-lrn').innerText = lrn;
     document.getElementById('info-grade').innerText = grade;
@@ -200,11 +198,11 @@ function viewStudentInfo(photo, name, lrn, grade, section, address, parent, cont
     const photoEl = document.getElementById('info-photo');
     if (photoEl) photoEl.src = (photo && photo !== '') ? photo : '/lib/default-avatar.png';
 
-    // 3. Show the modal
+  
     document.getElementById('studentInfoOverlay').classList.add('active');
     document.body.style.overflow = 'hidden';
 
-    // 4. FETCH DATA
+    // FETCH DATA
    
     fetch(`/SchoolDashboard/GetStudentData?lrn=${encodeURIComponent(lrn)}`)
         .then(response => {
@@ -213,17 +211,16 @@ function viewStudentInfo(photo, name, lrn, grade, section, address, parent, cont
         })
         .then(data => {
             if (data.success) {
-                // Update the Pills
+               
                 document.getElementById('info-reg-date').innerText = data.regDate; 
                 if (totalTripsEl) totalTripsEl.innerText = data.totalTrips || "0";
                 if (manualCountEl) manualCountEl.innerText = data.manualCount || "0";
 
-                // Populate Table
                 if (historyBody) {
                     historyBody.innerHTML = "";
                     if (data.tripHistory && data.tripHistory.length > 0) {
                         data.tripHistory.forEach(log => {
-                            // Match badge colors
+                           
                             const isManual = log.status === "Manual";
                             const badgeStyle = isManual
                                 ? "background:#fffbeb; color:#d97706; border: 1px solid #fde68a;"
@@ -255,9 +252,9 @@ function viewStudentInfo(photo, name, lrn, grade, section, address, parent, cont
             if (historyBody) historyBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#ef4444; padding:20px;">Failed to load data. Please check connection.</td></tr>';
         });
 }  
-// --- NEW: MODAL FILTER LOGIC ---
+// MODAL FILTER LOGIC ---
 
-// 1. Toggle visibility of inputs (Date/Month)
+
 function toggleStuInput(mode, btn) {
     document.querySelectorAll('.stu-filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
@@ -272,7 +269,7 @@ function toggleStuInput(mode, btn) {
         weeklyBox.style.display = 'none';
         monthlyBox.style.display = 'block';
     } else {
-        // "All" mode
+      
         weeklyBox.style.display = 'none';
         monthlyBox.style.display = 'none';
         renderStudentHistoryTable(currentStudentLogs);
@@ -280,7 +277,7 @@ function toggleStuInput(mode, btn) {
     }
 }
 
-// 2. Filter the data based on selection
+
 function applyStuFilter(mode) {
     let filtered = [];
 
@@ -288,14 +285,14 @@ function applyStuFilter(mode) {
         const selectedDate = document.getElementById('stu-date-input').value;
         if (!selectedDate) return;
 
-        // Convert YYYY-MM-DD to MMM DD, YYYY to match backend format
+       
         const dateObj = new Date(selectedDate);
         const formattedDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
 
         filtered = currentStudentLogs.filter(log => log.date === formattedDate);
     }
     else if (mode === 'monthly') {
-        const selectedMonth = document.getElementById('stu-month-input').value; // Format: YYYY-MM
+        const selectedMonth = document.getElementById('stu-month-input').value; 
         if (!selectedMonth) return;
 
         const dateObj = new Date(selectedMonth + "-01");
@@ -325,7 +322,7 @@ function closeInfoView() {
     document.body.style.overflow = 'auto';
 }
 
-/*4. TRANSPORT ACTIVITY (REPORTS) MODULE*/
+/*TRANSPORT ACTIVITY (REPORTS) */
 function showAdminAlert(title, message, isError = true) {
     const modal = document.getElementById('adminAlertOverlay');
     const iconBox = document.getElementById('admin-alert-icon-box');
@@ -334,7 +331,7 @@ function showAdminAlert(title, message, isError = true) {
     document.getElementById('admin-alert-title').innerText = title;
     document.getElementById('admin-alert-message').innerText = message;
 
-    // Change color based on success or error
+    
     if (isError) {
         iconBox.style.background = "#fee2e2";
         iconBox.style.color = "#ef4444";
@@ -358,14 +355,14 @@ function rp_handleMainToggle() {
     const badge = document.getElementById('rp-visual-badge');
     const btn = document.getElementById('rp-toggle-btn');
 
-    // 1. IF HIDDEN -> SHOW FILTERS
+ 
     if (area.style.display === 'none' || area.style.display === '') {
         area.style.display = 'flex';
         if (badge) badge.style.display = 'none';
         btn.innerHTML = 'Generate Report <i class="fa-solid fa-check"></i>';
-        btn.style.background = '#102a43'; // Dark Navy
+        btn.style.background = '#102a43'; 
     }
-    // 2. IF VISIBLE -> RUN FILTER AND GO BACK
+
     else {
         if (runTripFilter()) {
             area.style.display = 'none';
@@ -416,10 +413,10 @@ function runTripFilter() {
     let foundCount = 0;
 
     rows.forEach(row => {
-        // Skip the "No records" row if it exists
+       
         if (row.cells.length < 3) return;
 
-        // Index 2 is the 'DATE' column
+       
         const dateCell = row.cells[2].innerText.trim();
 
         if (dateCell.includes(filterText)) {
@@ -432,14 +429,14 @@ function runTripFilter() {
 
     if (foundCount === 0) {
         showAdminAlert("No Data Found", `There are no transport logs recorded for ${filterText}.`);
-        // Reset table to show everything so it's not permanently empty
+  
         rows.forEach(r => r.style.display = "");
         return false;
     }
 
     return true;
 }
-/* --- SUB-TOGGLE: Daily vs Monthly --- */
+/*SUB-TOGGLE: Daily vs Monthly  */
 function lgu_switchReport(type, clickedBtn) {
     const dailyBox = document.getElementById('rp-daily-box');
     const monthlyBox = document.getElementById('rp-monthly-box');
@@ -458,22 +455,24 @@ function lgu_switchReport(type, clickedBtn) {
     }
 }
 // --- TRIP DETAILS MODAL & MANIFEST ---
-function viewTripDetails(id, date, driver, start, end, count, shift, busNumber, driverName) {
-    // 1. Fill Header and Basic Info
-    document.getElementById('det-trip-id').innerText = id;
+// Updated function to accept busAideName as a parameter
+function viewTripDetails(id, date, busAideName, start, end, count, shift, busNumber, driverName) {
+
+    document.getElementById('det-trip-id').innerText = "TRP-" + String(id).padStart(3, '0');
     document.getElementById('det-date').innerText = date || "N/A";
-    document.getElementById('det-driver').innerText = driver || "N/A"; // Bus Aide (Scanner)
 
-    // 2. Fill the specific Bus/Driver fields
-    document.getElementById('det-bus-used').innerText = busNumber || "No Bus Assigned";
+    // Map driverName to the 'det-main-driver' element
+    document.getElementById('det-driver').innerText = busAideName || "Unassigned";
+
     document.getElementById('det-main-driver').innerText = driverName || "Unassigned";
+   
 
-    // 3. Fill Times and Counts
+    document.getElementById('det-bus-used').innerText = busNumber || "No Bus Assigned";
+
     document.getElementById('det-start').innerText = start || "N/A";
     document.getElementById('det-end').innerText = end || "N/A";
     document.getElementById('det-count').innerText = count || "0";
 
-    // 4. Fetch Student Manifest
     const tbody = document.querySelector('#tripManifestTable tbody');
     tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:30px;">Loading manifest...</td></tr>';
 
@@ -498,7 +497,6 @@ function viewTripDetails(id, date, driver, start, end, count, shift, busNumber, 
             }
         });
 
-    // 5. Show Modal
     document.getElementById('tripDetailOverlay').classList.add('active');
     document.body.style.overflow = 'hidden';
 }
@@ -518,7 +516,7 @@ function toggleNotifModal() {
     }
 }
 
-// Close when clicking anywhere outside the modal
+
 window.addEventListener('click', function (e) {
     const modal = document.getElementById('notifModal');
     const wrapper = document.querySelector('.notif-wrapper');
@@ -538,7 +536,7 @@ function closeLowUsageModal() {
 }
 
 function reviewLowUsage(lrn) {
-    // 1. Resolve alert in backend
+
     fetch(`/LguDashboard/ResolveLowUsageAlert?lrn=${lrn}`, { method: 'POST' })
         .then(res => res.json())
         .then(data => {
@@ -550,7 +548,7 @@ function reviewLowUsage(lrn) {
                     if (row.innerText.includes(lrn)) {
                         row.style.transition = "0.3s";
                         row.style.opacity = "0";
-                        setTimeout(() => row.remove(), 300); // Delete from HTML
+                        setTimeout(() => row.remove(), 300); 
                     }
                 });
 
@@ -561,15 +559,15 @@ function reviewLowUsage(lrn) {
                     if (currentCount > 1) {
                         badge.innerText = currentCount - 1;
                     } else {
-                        badge.remove(); // Hide the red circle if it was the last one
+                        badge.remove(); 
                     }
                 }
 
-                // 2. Standard flow: Close modal and Navigate
+              
                 closeLowUsageModal();
                 window.location.hash = 'students';
 
-                // 3. Open the actual profile for review
+              
                 setTimeout(() => {
                     const rows = document.querySelectorAll('#lguStudentTable tbody tr');
                     rows.forEach(row => {
@@ -582,7 +580,7 @@ function reviewLowUsage(lrn) {
             }
         });
 }
-/* --- UPDATED VIEW ACCOUNT DETAILS (8 Parameters) --- */
+
 function viewAccountDetails(name, user, role, address, schoolId, contact, email, password) {
    
     console.log("Opening details for:", name);
@@ -648,26 +646,25 @@ window.addEventListener('scroll', () => {
     const sections = document.querySelectorAll('section.main-content');
     const navLinks = document.querySelectorAll('.top-nav a');
 
-    // 1. Get the current section ID
+  
     sections.forEach(section => {
         const sectionTop = section.offsetTop;
-        if (pageYOffset >= (sectionTop - 250)) { // Adjusted offset for better accuracy
+        if (pageYOffset >= (sectionTop - 250)) { 
             current = section.getAttribute('id');
         }
     });
 
-    // 2. Update the navbar links
+
     navLinks.forEach(link => {
         link.classList.remove('active');
 
-        // FIX: Only add 'active' if 'current' is NOT an empty string
-        // and if it matches the link's href
+    
         if (current !== "" && link.getAttribute('href').includes(current)) {
             link.classList.add('active');
         }
     });
 
-    // 3. AUTO-FIX: If at the very top of the page, force the first link (Dashboard) to be active
+
     if (pageYOffset < 150) {
         navLinks.forEach(link => link.classList.remove('active'));
         if (navLinks.length > 0) {
@@ -684,7 +681,7 @@ window.addEventListener('scroll', () => {
    
 
 window.onclick = function (event) {
-    // 1. If clicking outside Admin Profile
+   
     if (!event.target.matches('.profile-btn') && !event.target.closest('.user-dropdown-modal')) {
         const adminModal = document.getElementById('userModal');
         const schoolModal = document.getElementById('lgu_profileBox');
@@ -697,13 +694,13 @@ window.onclick = function (event) {
 async function exportTransportReport() {
     try {
         const { jsPDF } = window.jspdf;
-        const doc = new jsPDF('p', 'mm', 'a4'); // Portrait Mode
+        const doc = new jsPDF('p', 'mm', 'a4'); 
 
         const dailyBox = document.getElementById('rp-daily-box');
         const isDaily = dailyBox && dailyBox.style.display !== 'none';
         const selectedDate = document.getElementById('rp-date-input').value;
 
-        // 1. Header Styling
+        
         doc.setFontSize(18);
         doc.setTextColor(0, 119, 182);
         doc.text("Libreng Sakay Monitoring System", 14, 15);
@@ -711,7 +708,7 @@ async function exportTransportReport() {
         doc.setTextColor(100);
         doc.text(`Official Transport Report - Generated: ${new Date().toLocaleString()}`, 14, 22);
 
-        // 2. Find the Summary Table
+    
         const table = document.querySelector('.report-results table');
         const visibleRows = Array.from(table.querySelectorAll('tbody tr')).filter(tr => tr.style.display !== 'none');
 
@@ -720,30 +717,30 @@ async function exportTransportReport() {
             return;
         }
 
-        // 3. THE FIX: Build Summary Data with Bus and Driver info
+       
         const summaryHeaders = [['ID', 'Shift', 'Date', 'Bus Aide', 'Vehicle', 'Driver', 'Total']];
         const summaryBody = visibleRows.map(row => [
             row.cells[0].innerText.trim(),
             row.cells[1].innerText.trim(),
             row.cells[2].innerText.trim(),
             row.cells[3].innerText.trim(),
-            // Pull the hidden data from the row attributes
+
             row.getAttribute('data-bus') || 'N/A',
             row.getAttribute('data-driver') || 'N/A',
             row.cells[4].innerText.trim()
         ]);
 
-        // Draw the Summary Table
+       
         doc.autoTable({
             head: summaryHeaders,
             body: summaryBody,
             startY: 30,
             theme: 'striped',
-            headStyles: { fillColor: [16, 42, 67] }, // Navy Header
+            headStyles: { fillColor: [16, 42, 67] }, 
             styles: { fontSize: 8 }
         });
 
-        // 4. IF DAILY MODE: Fetch Student Manifests
+        // IF DAILY MODE: Fetch Student Manifests
         if (isDaily && selectedDate) {
             let currentY = doc.lastAutoTable.finalY + 15;
 
@@ -970,16 +967,16 @@ function closeAddScheduleModalOutside(event) {
 
 
 function handleCheck(event, id, description) {
-    // 1. Stop the checkbox from checking itself
+  
     event.preventDefault();
 
     const modal = document.getElementById('finishSchedModal');
     if (!modal) return;
 
-    // 2. Set the text
+    
     document.getElementById('finish-sched-msg').innerHTML = `Are you sure you want to mark <strong>"${description}"</strong> as Completed?`;
 
-    // 3. Define the Save Action
+   
     document.getElementById('btn-confirm-finish').onclick = function () {
         fetch(`/LguDashboard/FinishSchedule?id=${id}`, { method: 'POST' })
             .then(res => res.json())
@@ -990,7 +987,7 @@ function handleCheck(event, id, description) {
             });
     };
 
-    // 4. THE FIX: Show using the class system (Just like Add Bus)
+
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
 }
@@ -1006,7 +1003,7 @@ function openEditScheduleModal(id, date, time, busId, desc, status) {
     document.getElementById('edit-sched-id').value = id;
     document.getElementById('edit-sched-date').value = date;
 
-    // Check if time needs conversion back to 24h format for the input
+   
     document.getElementById('edit-sched-time').value = time;
 
     document.getElementById('edit-sched-bus').value = busId;
@@ -1026,17 +1023,17 @@ function closeEditScheduleModal() {
     document.body.style.overflow = 'auto';
 }
 function openEditBusModal(id, number, plate, capacity, driverId) {
-    // 1. Fill the form fields
+
     document.getElementById('upd-bus-id').value = id;
     document.getElementById('upd-bus-number').value = number;
     document.getElementById('upd-bus-plate').value = plate;
     document.getElementById('upd-bus-capacity').value = capacity;
     document.getElementById('upd-bus-driver').value = driverId;
 
-    // 2. Hide the list modal first (cleaner UI)
+
     document.getElementById('busListModal').style.display = 'none';
 
-    // 3. Show the edit modal
+  
     const modal = document.getElementById('editBusModal');
     modal.style.display = 'flex';
     modal.classList.add('active');
@@ -1045,11 +1042,11 @@ function openEditBusModal(id, number, plate, capacity, driverId) {
 function closeEditBusModal() {
     document.getElementById('editBusModal').style.display = 'none';
     document.getElementById('editBusModal').classList.remove('active');
-    // Re-open the list modal
+  
     document.getElementById('busListModal').style.display = 'flex';
 }
 function openEditDriverModal(id, fname, mname, lname, contact, address) {
-    // 1. Fill the inputs
+
     document.getElementById('upd-driver-id').value = id;
     document.getElementById('upd-driver-fname').value = fname;
     document.getElementById('upd-driver-mname').value = mname;
@@ -1057,10 +1054,10 @@ function openEditDriverModal(id, fname, mname, lname, contact, address) {
     document.getElementById('upd-driver-contact').value = contact;
     document.getElementById('upd-driver-address').value = address;
 
-    // 2. Hide the list modal first
+
     document.getElementById('driverListModal').style.display = 'none';
 
-    // 3. Show the edit modal
+
     const modal = document.getElementById('editDriverModal');
     modal.style.display = 'flex';
     modal.classList.add('active');
@@ -1069,7 +1066,7 @@ function openEditDriverModal(id, fname, mname, lname, contact, address) {
 function closeEditDriverModal() {
     document.getElementById('editDriverModal').style.display = 'none';
     document.getElementById('editDriverModal').classList.remove('active');
-    // Re-open the list modal
+   
     document.getElementById('driverListModal').style.display = 'flex';
 }
 function confirmDeleteSchedule(id, description) {
@@ -1083,17 +1080,17 @@ function confirmDeleteSchedule(id, description) {
         return;
     }
 
-    // 1. Setup content
+  
     title.innerText = "Delete Schedule?";
     msg.innerHTML = `Are you sure you want to permanently delete: <br><strong>"${description}"</strong>?`;
 
    
     modal.classList.add('active');
 
-    // 3. Lock scrolling
+  
     document.body.style.overflow = 'hidden';
 
-    // 4. Set the action
+    
     yesBtn.style.background = "#ef4444";
     yesBtn.onclick = function () {
         const form = document.getElementById('delete-sched-form-' + id);
@@ -1107,29 +1104,29 @@ function closeConfirmModal() {
     const modal = document.getElementById('customConfirmModal');
     if (modal) {
         modal.classList.remove('active');
-        modal.style.display = 'none'; // Hide it
+        modal.style.display = 'none'; 
 
-        // UNFREEZE the screen
+       
         document.body.style.overflow = 'auto';
         document.body.style.height = 'auto';
     }
 
-    // Clear the click event so it doesn't delete the wrong item next time
+
     const yesBtn = document.getElementById('confirm-yes-btn');
     if (yesBtn) yesBtn.onclick = null;
 }
-// DELETE BUS LOGIC
+
 function confirmDeleteBus(id, number) {
     const modal = document.getElementById('customConfirmModal');
     document.getElementById('confirm-title').innerText = "Delete Vehicle?";
     document.getElementById('confirm-message').innerHTML = `Are you sure you want to remove <strong>${number}</strong> from the fleet?`;
 
     const yesBtn = document.getElementById('confirm-yes-btn');
-    yesBtn.style.background = "#ef4444"; // Red for danger
+    yesBtn.style.background = "#ef4444"; 
     yesBtn.innerText = "Yes, Delete Bus";
 
     yesBtn.onclick = function () {
-        // We use a simple form post
+        
         const form = document.createElement('form');
         form.method = 'POST';
         form.action = `/LguDashboard/DeleteBus?id=${id}`;
@@ -1184,7 +1181,7 @@ function validateRegistration() {
         userField.style.borderColor = '#e2e8f0';
     }
 
-    // 4. Logic for Password Message
+
     if (passValue.length > 0 && !isPassValid) {
         passHint.style.display = 'block';
         passField.style.borderColor = '#ef4444';
@@ -1193,15 +1190,15 @@ function validateRegistration() {
         passField.style.borderColor = '#e2e8f0';
     }
 
-    // 5. UNLOCK BUTTON: Only if both are 100% correct
+    
     if (isUserValid && isPassValid) {
         submitBtn.style.opacity = "1";
         submitBtn.style.pointerEvents = "auto";
-        submitBtn.style.background = "#0077b6"; // Bright Blue
+        submitBtn.style.background = "#0077b6"; 
     } else {
         submitBtn.style.opacity = "0.5";
         submitBtn.style.pointerEvents = "none";
-        submitBtn.style.background = "#94a3b8"; // Grey
+        submitBtn.style.background = "#94a3b8";
     }
 }
 function validateUpdateForm() {
@@ -1210,13 +1207,13 @@ function validateUpdateForm() {
     const btn = document.getElementById('upd-submit-btn');
     const passValue = passInput.value;
 
-    // 1. Regex Rule: 8+ chars, 1 Upper, 1 Lower, 1 Number
+   
     const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
     const isValid = regex.test(passValue);
 
-    // 2. Logic: If empty, it's valid (keep old pass). If typing, check regex.
+    
     if (passValue.length === 0) {
-        // Safe to save (no password change)
+       
         hint.style.display = 'none';
         passInput.style.borderColor = '#e2e8f0';
         btn.disabled = false;
@@ -1224,7 +1221,7 @@ function validateUpdateForm() {
         btn.style.pointerEvents = "auto";
     }
     else if (!isValid) {
-        // Invalid password attempt - LOCK BUTTON
+
         hint.style.display = 'block';
         passInput.style.borderColor = '#ef4444';
         btn.disabled = true;
@@ -1232,9 +1229,9 @@ function validateUpdateForm() {
         btn.style.pointerEvents = "none";
     }
     else {
-        // Strong password entered - UNLOCK BUTTON
+
         hint.style.display = 'none';
-        passInput.style.borderColor = '#10b981'; // Success Green
+        passInput.style.borderColor = '#10b981';
         btn.disabled = false;
         btn.style.opacity = "1";
         btn.style.pointerEvents = "auto";

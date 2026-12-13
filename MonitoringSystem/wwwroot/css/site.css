@@ -22,7 +22,7 @@ body {
     overflow-x: hidden;
 }
 
-/* NAV */
+
 .top-nav {
     position: fixed;
     top: 23px;
@@ -133,23 +133,23 @@ body {
         padding: 10px 0;
     }
 
-    /* ROW 1: Logo and Icons */
+    
     .nav-container {
         padding: 0 15px;
         height: 60px;
     }
 
-    /* ROW 2: The Navigation Links (Pill Style) */
+    
     .top-nav nav {
         width: 100%;
-        overflow-x: auto; /* Allows swiping links left/right */
+        overflow-x: auto; 
         padding: 10px 0;
         border-top: 1px solid rgba(255, 255, 255, 0.1);
         -webkit-overflow-scrolling: touch;
     }
 
     .top-nav nav::-webkit-scrollbar {
-        display: none; /* Hide scrollbar for a clean app look */
+        display: none; 
     }
 
     .top-nav ul {
@@ -179,7 +179,7 @@ body {
     }
 }
 
-/* Adjust Main content so it doesn't go under header */
+
 @media (max-width: 1024px) {
     .main-wrapper {
         padding-top: 90px !important;
@@ -392,7 +392,7 @@ body {
     padding-top: 15px;
 }
 
-/* COMPONENTS */
+
 .glass-card {
     background: white;
     border-radius: 25px;
@@ -576,32 +576,30 @@ body {
     min-width: 220px;
 }
 
-/* THE BRAND CONTAINER */
 .report-brand-box {
     display: flex;
     align-items: center;
-    gap: 15px; /* Space between image and text */
+    gap: 15px; 
 }
 
-/* THE IMAGE STYLE */
+
 #report-img {
     height: 70px;
     width: 200px;
-    object-fit: cover; /* Prevents squashing */
+    object-fit: cover; 
     border-radius: 15px;
     border: 2px solid #0077b6;
     box-shadow: 0 5px 15px rgba(0, 119, 182, 0.2);
 }
 
 
-/* THE TITLE STYLE */
 .report-brand-title {
     margin: 0;
     font-size: 18px;
     font-weight: 800;
     color: #102a43;
     letter-spacing: -0.5px;
-    white-space: nowrap; /* Keeps title on one line */
+    white-space: nowrap; 
 }
 .icon-info-trigger {
     background: white;
@@ -616,9 +614,9 @@ body {
         transform: translateY(-2px);
     }
 
-/* --- 2. PROFILE MODAL BOX --- */
+/*  PROFILE MODAL BOX */
 .profile-modal-box {
-    max-width: 850px !important; /* Wider for two-column look */
+    max-width: 850px !important; 
     padding: 0 !important;
     overflow: hidden;
     border-radius: 30px;
@@ -631,7 +629,7 @@ body {
     min-height: 480px;
 }
 
-/* --- 3. LEFT SIDEBAR (The Photo Side) --- */
+
 .profile-sidebar {
     flex: 1;
     background: linear-gradient(180deg, #102a43 0%, #0077b6 100%);
@@ -646,7 +644,7 @@ body {
 .profile-photo-frame {
     width: 160px;
     height: 160px;
-    border-radius: 30px; /* Modern "Squircle" look */
+    border-radius: 30px; 
     overflow: hidden;
     background: white;
     border: 5px solid rgba(255, 255, 255, 0.2);
@@ -678,7 +676,7 @@ body {
     border: 1px solid rgba(0, 212, 255, 0.3);
 }
 
-/* --- 4. RIGHT SIDE (The Info Side) --- */
+
 .profile-details {
     flex: 1.8;
     padding: 45px;
@@ -738,7 +736,7 @@ hr {
     margin: 30px 0;
 }
 
-/* RESPONSIVE FIX */
+
 @media (max-width: 700px) {
     .profile-container {
         flex-direction: column;
@@ -748,14 +746,14 @@ hr {
         padding: 30px;
     }
 }
-/* THE NEW VIEW STUDENT INFO BUTTON */
+
 .btn-view-info {
-    background: #0077b6; /* Brand Blue */
+    background: #0077b6; 
     color: white;
     border: none;
     padding: 8px 16px;
     border-radius: 8px;
-    font-size: 12px; /* Small and professional */
+    font-size: 12px; 
     font-weight: 700;
     cursor: pointer;
     display: inline-flex;
@@ -771,7 +769,7 @@ hr {
     }
 
     .btn-view-info:hover {
-        background: #102a43; /* Dark Navy on hover */
+        background: #102a43; 
         transform: translateY(-2px);
         box-shadow: 0 6px 15px rgba(16, 42, 67, 0.2);
     }
@@ -780,17 +778,17 @@ hr {
         transform: translateY(0);
     }
 
-/* Ensure the table cell handles the wider button nicely */
+
 .modern-table td {
     vertical-align: middle;
 }
-/* MODAL SCROLLING */
+
 .modal-scroll-container {
     max-height: 85vh;
     overflow-y: auto;
 }
 
-    /* CUSTOM SCROLLBAR FOR MODAL */
+    
     .modal-scroll-container::-webkit-scrollbar {
         width: 6px;
     }
@@ -800,10 +798,10 @@ hr {
         border-radius: 10px;
     }
 
-/* HISTORY SECTION STYLING */
+
 .profile-history-section {
     padding: 30px 40px 40px;
-    background: #f8fafc; /* Light grey background to separate from top info */
+    background: #f8fafc; 
     border-top: 1px solid #e2e8f0;
 }
 
@@ -822,7 +820,7 @@ hr {
         margin: 0;
     }
 
-/* ANALYTICS PILL */
+
 .trip-summary-pill {
     background: white;
     padding: 8px 15px;
@@ -843,7 +841,7 @@ hr {
         font-size: 16px;
     }
 
-/* MINI TABLE ADJUSTMENTS */
+
 .history-table-wrapper {
     background: white;
     border-radius: 15px;
@@ -864,7 +862,7 @@ hr {
     border-bottom: 1px solid #f1f5f9;
 }
 
-/* STATUS PILLS */
+
 .status {
     padding: 4px 10px;
     border-radius: 6px;
@@ -922,7 +920,7 @@ hr {
     box-shadow: inset 0 2px 4px rgba(0,0,0,0.03);
 }
 
-/* INDIVIDUAL BUTTONS */
+
 .stu-filter-btn {
     border: none;
     background: transparent;
@@ -946,18 +944,18 @@ hr {
 
     .stu-filter-btn.active {
         background: white;
-        color: #0077b6; /* Brand Blue */
+        color: #0077b6; 
         box-shadow: 0 4px 12px rgba(0, 119, 182, 0.15), 0 1px 3px rgba(0, 0, 0, 0.05);
         transform: translateY(-1px);
     }
 
-    /* CLICK EFFECT */
+  
     .stu-filter-btn:active {
         transform: scale(0.95);
     }
 /* Reports */
 
-/* REPORTS HEADER & TOGGLE */
+
 .report-banner {
     background: linear-gradient(135deg, #102a43 0%, #0077b6 100%);
     border-radius: 20px;
@@ -1010,7 +1008,7 @@ hr {
         box-shadow: 0 4px 10px rgba(0,0,0,0.05);
     }
 
-/* ANALYTICS INSIGHTS */
+
 .analytics-summary {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -1083,7 +1081,7 @@ hr {
         color: #2ecc71;
     }
 
-/* FILTER BAR */
+
 .report-filters {
     display: flex;
     justify-content: space-between;
@@ -1128,7 +1126,7 @@ hr {
         transform: translateX(5px);
     }
 
-/* TABLE REFINEMENTS */
+
 .results-header {
     display: flex;
     justify-content: space-between;
@@ -1167,7 +1165,7 @@ hr {
     font-size: 11px;
     font-weight: 800;
 }
-/* TRIP MODAL SUMMARY BOX */
+
 .trip-summary-box {
     background: #f1f8ff;
     padding: 20px;
@@ -1198,9 +1196,9 @@ hr {
         color: #102a43;
         margin: 0;
     }
+
 /* User */
 
-/* GRID LAYOUT */
 .user-management-grid {
     display: grid;
     grid-template-columns: 1fr 1.5fr;
@@ -1208,7 +1206,7 @@ hr {
     margin-bottom: 25px;
 }
 
-/* FORM STYLING */
+
 .card-header-icon {
     display: flex;
     align-items: center;
@@ -1382,7 +1380,7 @@ hr {
         margin: 0;
     }
 
-/* ROLE TAGS */
+
 .role-tag {
     font-size: 10px;
     font-weight: 800;
@@ -1406,7 +1404,7 @@ hr {
         color: #475569;
     }
 
-/* MODAL OVERLAY */
+
 .modal-overlay {
     position: fixed;
     top: 0;
@@ -1414,11 +1412,11 @@ hr {
     width: 100%;
     height: 100%;
     background: rgba(16, 42, 67, 0.4);
-    backdrop-filter: blur(8px); /* Modern blur effect */
+    backdrop-filter: blur(8px); 
     z-index: 2000;
-    align-items: flex-start; /* Change from center to flex-start */
-    padding: 40px 0; /* Adds space at top/bottom when scrolling */
-    overflow-y: auto; /* THIS ENABLES THE SCROLLING */
+    align-items: flex-start;
+    padding: 40px 0; 
+    overflow-y: auto; 
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1448,7 +1446,7 @@ hr {
     transform: translateY(0);
 }
 
-/* CLOSE BUTTON (X) */
+
 .btn-close-modal {
     position: absolute;
     top: 15px;
@@ -1487,7 +1485,7 @@ hr {
     }
 }
 
-/* Modal sizing for Account creation */
+
 .account-registration-box {
     max-width: 650px !important;
 }
@@ -1503,7 +1501,7 @@ hr {
     font-size: 16px;
 }
 
-/* AUDIT LOG STATUS */
+
 .status.success {
     color: #15803d;
     font-weight: 700;
@@ -1518,12 +1516,12 @@ hr {
     max-height: fit-content;
 }
 .modern-form {
-    max-height: 60vh; /* Limits form height to 60% of the screen */
-    overflow-y: auto; /* Adds scrollbar to the form only */
-    padding-right: 10px; /* Space for the scrollbar */
+    max-height: 60vh;
+    overflow-y: auto; 
+    padding-right: 10px; 
 }
 
-    /* Optional: Make the scrollbar look "cool" */
+   
     .modern-form::-webkit-scrollbar {
         width: 6px;
     }
@@ -1537,7 +1535,7 @@ hr {
         background: #f1f5f9;
     }
 
-/* NOTIFICATION MODAL */
+
 .notif-modal {
     position: fixed;
     top: 90px;
@@ -1609,7 +1607,7 @@ hr {
     font-size: 14px;
 }
 
-/* Modal Icons Colors */
+
 .notif-item.warning .notif-icon {
     background: #fff7ed;
     color: #c2410c;
@@ -1692,14 +1690,14 @@ hr {
 /* USER DROPDOWN MODAL */
 .user-dropdown-modal {
     position: absolute;
-    top: 60px; /* Position it below the icon */
+    top: 60px; 
     right: 0;
     width: 280px;
     background: white;
     border-radius: 20px;
     box-shadow: 0 15px 40px rgba(0, 119, 182, 0.15);
     z-index: 5000;
-    display: none; /* Hidden by default */
+    display: none; 
     overflow: hidden;
     border: 1px solid #e2e8f0;
     animation: dropSlideDown 0.3s ease-out forwards;
@@ -1807,7 +1805,7 @@ hr {
     .btn-logout-pro:hover {
         background: #fee2e2;
     }
-/* ADMIN SYSTEM ALERT STYLING */
+
 .system-alert-box {
     max-width: 340px !important;
     padding: 35px !important;
@@ -1857,9 +1855,9 @@ hr {
 .report-filters {
     transition: all 0.3s ease-in-out;
 }
-/* --- PRINT RULES (Add this to your stylesheet) --- */
+
 @media print {
-    /* 1. Hide the entire website background, navbar, and filter bars */
+    
     body {
         background: white !important;
         color: black !important;
@@ -1871,10 +1869,9 @@ hr {
     .hero-banner,
     .btn-export,
     .btn-view-info {
-        display: none !important; /* Hide these from the PDF */
+        display: none !important; 
     }
 
-    /* 2. Force the table card to take up 100% of the paper */
     .report-results {
         position: absolute;
         left: 0;
@@ -1896,7 +1893,7 @@ hr {
             padding: 10px !important;
         }
 }
-/* THE SCROLLABLE AREA */
+
 .activity-logs-scroll {
     max-height: 350px; 
     overflow-y: auto; 
@@ -1910,17 +1907,17 @@ hr {
     }
 
     .activity-logs-scroll::-webkit-scrollbar-track {
-        background: #f1f5f9; /* Light grey track */
+        background: #f1f5f9; 
         border-radius: 10px;
     }
 
     .activity-logs-scroll::-webkit-scrollbar-thumb {
-        background: #0077b6; /* Brand Blue thumb */
+        background: #0077b6; 
         border-radius: 10px;
     }
 
         .activity-logs-scroll::-webkit-scrollbar-thumb:hover {
-            background: #102a43; /* Darker blue on hover */
+            background: #102a43; 
         }
 
     
@@ -1929,22 +1926,20 @@ hr {
         top: 0;
         background: white;
         z-index: 10;
-        box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.05); /* Subtle line under header */
+        box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.05); 
     }
 
-/* ==========================================
-   RESPONSIVE OVERRIDES (Append to Bottom)
-   ========================================== */
 
-/* --- 1. TABLET VIEW (Under 1024px) --- */
+
+/* --- TABLET VIEW (Under 1024px) --- */
 @media (max-width: 1024px) {
     .stats-grid {
-        grid-template-columns: repeat(2, 1fr) !important; /* 4 columns -> 2 columns */
+        grid-template-columns: repeat(2, 1fr) !important; 
         margin-top: 20px;
     }
 
     .analytics-summary {
-        grid-template-columns: repeat(2, 1fr) !important; /* 3 columns -> 2 columns */
+        grid-template-columns: repeat(2, 1fr) !important; 
     }
 
     .hero-banner {
@@ -1956,13 +1951,13 @@ hr {
     }
 
     .user-management-grid {
-        grid-template-columns: 1fr !important; /* Stack Form and List */
+        grid-template-columns: 1fr !important; 
     }
 }
 
-/* --- 2. MOBILE VIEW (Under 768px) --- */
+/* --- MOBILE VIEW (Under 768px) --- */
 @media (max-width: 768px) {
-    /* Navigation Adjustments */
+
     .top-nav {
         top: 0 !important;
         width: 100% !important;
@@ -2066,7 +2061,7 @@ hr {
         }
 }
 
-/* --- 3. SMALL MOBILE (Under 480px) --- */
+/* ---  SMALL MOBILE (Under 480px) --- */
 @media (max-width: 480px) {
     .report-filters {
         flex-direction: column !important;
