@@ -25,7 +25,7 @@ namespace MonitoringSystem.Controllers
             {
                 TripHistory = _context.Trips.OrderByDescending(t => t.TripID).ToList(),
                 RegisteredStudents = _context.Students.Where(s => s.Status == "Active").ToList(),
-                BusesList = _context.Buses.ToList()
+                BusesList = _context.Buses.Include(b => b.Driver).ToList()
             };
             return View(viewModel);
         }

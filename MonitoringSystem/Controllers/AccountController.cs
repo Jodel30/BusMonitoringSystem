@@ -65,7 +65,7 @@ namespace MonitoringSystem.Controllers
 
                     var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
-                    // --- FIX: Add AuthenticationProperties to persist the cookie ---
+                    // Add AuthenticationProperties to persist the cookie ---
                     var authProperties = new AuthenticationProperties
                     {
                         IsPersistent = true, // Keeps user logged in across browser sessions

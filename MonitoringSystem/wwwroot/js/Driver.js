@@ -830,7 +830,6 @@ function drv_toggleProfile() {
                 if (data.success) {
                     // Fill the mobile dropdown with real backend data
                     document.getElementById('drv-name').innerText = data.name;
-                    document.getElementById('drv-role').innerText = data.role;
                     document.getElementById('drv-user').innerText = "@" + data.username;
                     document.getElementById('drv-contact').innerText = data.contact || "N/A";
 

@@ -46,7 +46,7 @@ namespace MonitoringSystem.Models
         
 
         // --- 2. QR REPLACEMENT LOGIC ---
-        public bool NeedsNewQR => ManualCheckInCount >= 2 && !ManualAlertResolved;
+        public bool NeedsNewQR => ManualCheckInCount >= 1 && !ManualAlertResolved;
 
         // --- 3. ABSENCE LOGIC ---
         public bool IsLongAbsence

@@ -45,14 +45,14 @@ namespace MonitoringSystem.Controllers
                         alert.isRead = true; 
                     }
                 }
-               
-                else if (today.DayOfWeek == DayOfWeek.Friday && s.Status == "Active" && !s.LowUsageAlertResolved)
+
+                else if (s.Status == "Active" && !s.LowUsageAlertResolved)
                 {
                     s.IsLowUsage = true;
                     CreateNotificationIfNotExists(s.StudentID, "Low Usage");
                 }
 
-               
+
                 if (s.IsLongAbsence)
                 {
                     CreateNotificationIfNotExists(s.StudentID, "Long Absence");
@@ -106,9 +106,9 @@ namespace MonitoringSystem.Controllers
             };
 
             int lowCount = lguNotifs.Count(n => n.NotificationType == "Low Usage");
-            int absCount = lguNotifs.Count(n => n.NotificationType == "Long Absence");
+            int absCount = _context.Notifications
+                                  .Count(n => !n.isRead && n.NotificationType == "Absence Review Required");
 
-        
             int categoryCount = 0;
             if (lowCount > 0) categoryCount++;
             if (absCount > 0) categoryCount++;

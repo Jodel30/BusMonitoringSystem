@@ -6,7 +6,7 @@ Layout = null;
 <html lang="en">
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LibrengSakay | BusAide Dashboard</title>
+    <title>LibrengSakay | BusAide</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
     <link rel="stylesheet" href="~/css/Driver.css" asp-append-version="true">
     <script src="~/js/html5-qrcode.min.js"></script>
@@ -16,7 +16,7 @@ Layout = null;
     <div class="mobile-container">
 
         <div class="sidebar" id="sidebar">
-            <h3>Driver Menu</h3>
+            <h3>Bus Aide Menu</h3>
             <ul>
                 <li onclick="switchSection('scan')"><i class="fas fa-qrcode"></i> Dashboard</li>
                 <li onclick="switchSection('active-trip')"><i class="fas fa-user"></i> Trip History</li>
@@ -33,7 +33,7 @@ Layout = null;
 
         <div class="app-header">
             <i class="fas fa-bars fa-lg" onclick="toggleMenu()" style="cursor:pointer"></i>
-            <h2 id="header-title">STMS</h2>
+            <h2 id="header-title">LSSTMS</h2>
             
             <div class="drv-user-trigger" onclick="drv_toggleProfile()">
                 <i class="fas fa-user-circle fa-lg"></i>
@@ -47,7 +47,7 @@ Layout = null;
                     </div>
                     <div class="drv-info">
                         <strong id="drv-name">Loading...</strong>
-                        <span id="drv-role">Bus Aide</span>
+                        <span>Bus Aide</span>
                     </div>
                 </div>
 
@@ -56,7 +56,7 @@ Layout = null;
                         <i class="fa-solid fa-id-badge"></i>
                         <div>
                             <small>Username</small>
-                            <p id="drv-user">driver</p>
+                            <p id="drv-user">Bus Aide</p>
                         </div>
                     </div>
                     <div class="drv-item">
@@ -82,7 +82,7 @@ Layout = null;
               
                 <div class="hero-banner" id="main-title">
                     <div class="hero-text">
-                        <h1>Student Transport<br>Monitoring System</h1>
+                        <h1>LibrengSakay<br>STMS</h1>
 
                     </div>
                     <div class="hero-visual">
@@ -314,7 +314,11 @@ Layout = null;
                         <option value="" disabled selected>-- Choose Bus --</option>
                         @foreach (var bus in Model.BusesList)
                         {
-                            <option value="@bus.BusId">@bus.BusNumber (@bus.PlateNumber)</option>
+                            string driverName = bus.Driver != null ? bus.Driver.Fname + " " + bus.Driver.LName : "No Driver";
+
+                            <option value="@bus.BusId">
+                                @bus.BusNumber (@bus.PlateNumber) -- @driverName
+                            </option>
                         }
                     </select>
                 </div>
@@ -339,8 +343,8 @@ Layout = null;
             <p style="color:#64748b; font-size:14px; line-height:1.5; margin-bottom:25px;">Are you sure you want to Log Out?</p>
 
             <div style="display:flex; flex-direction:column; gap:12px; width:100%;">
-                
-                <button onclick="window.location.href='/Account/Login'"
+
+                <button onclick="window.location.href='/Account/Logout'"
                         style="width:100%; padding:15px; border:none; border-radius:15px; background:#ef4444; color:white; font-weight:800; font-size:16px; cursor:pointer;">
                     Yes, Log Out
                 </button>
